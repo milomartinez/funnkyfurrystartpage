@@ -1,0 +1,244 @@
+/*
+ * Theme tokens. Every color on the start page comes from these variables,
+ * so System / Light / Dark (spec §2.3) is just a matter of which set applies.
+ * System follows prefers-color-scheme; [data-theme] forces light or dark.
+ */
+:root {
+  --cell-width: 200px;
+  --cell-height: 72px;
+  --gap: 12px;
+  --page-max-width: 1600px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 32px;
+  --radius-card: 12px;
+  --radius-small: 8px;
+  --font-ui: system-ui, sans-serif;
+  --font-size: 14px;
+  --font-size-small: 12px;
+
+  --bg: #f4f4f6;
+  --surface: #ffffff;
+  --surface-hover: #f0f0f4;
+  --surface-raised: #ffffff;
+  --text: #1c1c21;
+  --text-muted: #5b5b66;
+  --border: #e2e2e8;
+  --focus: #0060df;
+  --accent: #0060df;
+  --accent-text: #ffffff;
+  --danger: #c50042;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06), 0 1px 1px rgb(0 0 0 / 0.04);
+  --shadow-overlay: 0 12px 40px rgb(0 0 0 / 0.22);
+  --backdrop: rgb(20 20 28 / 0.35);
+
+  /* Palette: tint for card/Folder backgrounds, strong for letter tiles (white text). */
+  --pal-red: #fde8e7;
+  --pal-orange: #feeedd;
+  --pal-yellow: #fbf3d0;
+  --pal-green: #e3f4e5;
+  --pal-teal: #dcf2ef;
+  --pal-blue: #e3edfd;
+  --pal-purple: #efe6fb;
+  --pal-pink: #fbe5ee;
+  --pal-red-strong: #c5221f;
+  --pal-orange-strong: #b85000;
+  --pal-yellow-strong: #8a6a00;
+  --pal-green-strong: #1e7d32;
+  --pal-teal-strong: #00756a;
+  --pal-blue-strong: #1a5fd0;
+  --pal-purple-strong: #7b3fc4;
+  --pal-pink-strong: #b4306a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #1c1b22;
+    --surface: #2b2a33;
+    --surface-hover: #35343e;
+    --surface-raised: #33323c;
+    --text: #fbfbfe;
+    --text-muted: #b0b0bb;
+    --border: #3f3e4a;
+    --focus: #00ddff;
+    --accent: #00ddff;
+    --accent-text: #15141a;
+    --danger: #ff848b;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-overlay: 0 12px 40px rgb(0 0 0 / 0.5);
+    --backdrop: rgb(0 0 0 / 0.55);
+    --pal-red: #4a2523;
+    --pal-orange: #4a3220;
+    --pal-yellow: #433d1e;
+    --pal-green: #213d27;
+    --pal-teal: #1c3c38;
+    --pal-blue: #20304d;
+    --pal-purple: #352a4d;
+    --pal-pink: #47263a;
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #1c1b22;
+  --surface: #2b2a33;
+  --surface-hover: #35343e;
+  --surface-raised: #33323c;
+  --text: #fbfbfe;
+  --text-muted: #b0b0bb;
+  --border: #3f3e4a;
+  --focus: #00ddff;
+  --accent: #00ddff;
+  --accent-text: #15141a;
+  --danger: #ff848b;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-overlay: 0 12px 40px rgb(0 0 0 / 0.5);
+  --backdrop: rgb(0 0 0 / 0.55);
+  --pal-red: #4a2523;
+  --pal-orange: #4a3220;
+  --pal-yellow: #433d1e;
+  --pal-green: #213d27;
+  --pal-teal: #1c3c38;
+  --pal-blue: #20304d;
+  --pal-purple: #352a4d;
+  --pal-pink: #47263a;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--font-size);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Shared controls */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.btn:hover {
+  background: var(--surface-hover);
+}
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.btn-primary:hover {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+.btn-danger {
+  color: var(--danger);
+}
+.btn-icon {
+  width: 36px;
+  padding: 0;
+  justify-content: center;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+.field > span {
+  font-size: var(--font-size-small);
+  color: var(--text-muted);
+}
+.input {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.error {
+  color: var(--danger);
+  font-size: var(--font-size-small);
+  margin: 0;
+}
+.muted {
+  color: var(--text-muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Settings dialogs: a titled group of options, and a checkbox/radio with its label. */
+.group {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.group legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Drag-and-drop (useDrag): the copy that follows the pointer. */
+.drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  box-shadow: var(--shadow-overlay);
+  border-radius: var(--radius-card);
+}
+.drag-ghost > * {
+  width: 100%;
+  height: 100%;
+  animation: none !important;
+  transform: scale(1.03);
+}
+.drag-active,
+.drag-active * {
+  cursor: grabbing !important;
+}
+.resize-active,
+.resize-active * {
+  cursor: nwse-resize !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

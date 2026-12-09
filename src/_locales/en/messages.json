@@ -1,0 +1,772 @@
+{
+  "extName": {
+    "message": "Start Page",
+    "description": "Extension name (placeholder until the project name is decided)."
+  },
+  "extDescription": {
+    "message": "A new tab page with your Bookmarks as Shortcuts in home-screen-style Folders, alongside Widgets.",
+    "description": "Extension description shown in the add-ons manager and on AMO. Don't mention HyperOS."
+  },
+  "newtabTitle": {
+    "message": "New Tab",
+    "description": "Title of the new tab page, shown in the tab strip."
+  },
+  "emptyGridMessage": {
+    "message": "Pick some Bookmarks to get started.",
+    "description": "First-run card, shown while nothing has been picked yet."
+  },
+  "startPageFolderName": {
+    "message": "Start Page",
+    "description": "Name of the Firefox bookmark folder where pages added from the start page are saved."
+  },
+  "emptyGridAction": {
+    "message": "Pick Bookmarks",
+    "description": "Button on the first-run card that enters Edit mode to pick Bookmarks."
+  },
+  "loading": {
+    "message": "Loading…",
+    "description": "Shown while the start page loads."
+  },
+  "addButton": {
+    "message": "Add",
+    "description": "Accessible label/tooltip of the corner \"+\" button that opens the Bookmark picker."
+  },
+  "editButton": {
+    "message": "Edit",
+    "description": "Button that enters Edit mode."
+  },
+  "doneButton": {
+    "message": "Done",
+    "description": "Button that leaves Edit mode."
+  },
+  "editShortcutHint": {
+    "message": "Alt+E",
+    "description": "Keyboard shortcut shown in the Edit button's tooltip."
+  },
+  "newFolderButton": {
+    "message": "New Folder",
+    "description": "Button in Edit mode that creates a Folder."
+  },
+  "dragToMove": {
+    "message": "Drag to move",
+    "description": "Tooltip of the grip that moves an Inline Folder in Edit mode."
+  },
+  "dragToResize": {
+    "message": "Drag to resize",
+    "description": "Tooltip of the corner handle that resizes an Inline Folder in Edit mode."
+  },
+  "newFolderDefaultName": {
+    "message": "New Folder",
+    "description": "Default name of a newly created Folder."
+  },
+  "close": {
+    "message": "Close",
+    "description": "Close button of a dialog."
+  },
+  "cancel": {
+    "message": "Cancel",
+    "description": "Cancel button."
+  },
+  "save": {
+    "message": "Save",
+    "description": "Save button."
+  },
+  "shortcutLabel": {
+    "message": "$TITLE$, $DOMAIN$",
+    "description": "Accessible name of a Shortcut card.",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "GitHub"
+      },
+      "domain": {
+        "content": "$2",
+        "example": "github.com"
+      }
+    }
+  },
+  "folderLabelOne": {
+    "message": "$NAME$, folder, 1 Shortcut",
+    "description": "Accessible name of a Folder with one Shortcut.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Social"
+      }
+    }
+  },
+  "folderLabelOther": {
+    "message": "$NAME$, folder, $COUNT$ Shortcuts",
+    "description": "Accessible name of a Folder with zero or several Shortcuts.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Social"
+      },
+      "count": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "moreShortcuts": {
+    "message": "+$COUNT$ more",
+    "description": "Tile in an Inline Folder when not all its Shortcuts fit; opens the Folder.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "folderEmpty": {
+    "message": "This Folder is empty.",
+    "description": "Shown inside an empty Folder."
+  },
+  "addToFolder": {
+    "message": "Add to this Folder",
+    "description": "Button that opens the Bookmark picker for a Folder."
+  },
+  "dockHint": {
+    "message": "Drag a Bookmark onto the start page or into a Folder, or click it to add it.",
+    "description": "Hint under the title of the Bookmark picker docked as a side panel in Edit mode."
+  },
+  "pickerTitle": {
+    "message": "Add to start page",
+    "description": "Title of the Bookmark picker."
+  },
+  "pickerTitleFolder": {
+    "message": "Add to $NAME$",
+    "description": "Title of the Bookmark picker when adding to a Folder.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Work"
+      }
+    }
+  },
+  "pickerSearch": {
+    "message": "Search Bookmarks",
+    "description": "Placeholder/label of the Bookmark picker's search box."
+  },
+  "pickerNoResults": {
+    "message": "No Bookmarks match.",
+    "description": "Shown when the Bookmark picker's search finds nothing."
+  },
+  "pickerNoBookmarks": {
+    "message": "You don't have any Bookmarks yet. Add a new page instead.",
+    "description": "Shown when there are no Bookmarks at all."
+  },
+  "pickerOnStartPage": {
+    "message": "On start page",
+    "description": "Marker next to a Bookmark that is already a Shortcut directly on the start page."
+  },
+  "pickerInFolder": {
+    "message": "In $NAME$",
+    "description": "Marker next to a Bookmark that is already a Shortcut in a Folder.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Work"
+      }
+    }
+  },
+  "newPage": {
+    "message": "New page",
+    "description": "Button/section in the Bookmark picker for adding a page that isn't bookmarked yet."
+  },
+  "newPageTitle": {
+    "message": "Name",
+    "description": "Label of the New page name field."
+  },
+  "newPageUrl": {
+    "message": "Web address",
+    "description": "Label of the New page URL field."
+  },
+  "newPageAdd": {
+    "message": "Add page",
+    "description": "Submit button of the New page form."
+  },
+  "newPageInvalidUrl": {
+    "message": "Enter a web address, like example.com",
+    "description": "Error when the New page URL isn't valid."
+  },
+  "newPageHint": {
+    "message": "It's saved as a Bookmark in the \"Start Page\" bookmark folder.",
+    "description": "Hint under the New page form."
+  },
+  "shortcutSettingsTitle": {
+    "message": "Shortcut",
+    "description": "Title of a Shortcut's settings dialog."
+  },
+  "folderSettingsTitle": {
+    "message": "Folder",
+    "description": "Title of a Folder's settings dialog."
+  },
+  "color": {
+    "message": "Color",
+    "description": "Label of the color choice."
+  },
+  "colorNone": {
+    "message": "No color",
+    "description": "The no-color option in the color choice."
+  },
+  "placeLabel": {
+    "message": "Put in",
+    "description": "Label of the choice of where a Shortcut sits (directly on the start page or a Folder)."
+  },
+  "placeStartPage": {
+    "message": "Start page",
+    "description": "Option: directly on the start page, not in a Folder."
+  },
+  "removeShortcut": {
+    "message": "Remove from start page",
+    "description": "Button that removes a Shortcut."
+  },
+  "alsoDeleteBookmark": {
+    "message": "Also delete the bookmark",
+    "description": "Checkbox when removing a Shortcut."
+  },
+  "folderName": {
+    "message": "Name",
+    "description": "Label of the Folder name field."
+  },
+  "folderNameRequired": {
+    "message": "A Folder needs a name.",
+    "description": "Error when the Folder name is empty."
+  },
+  "folderMode": {
+    "message": "Show as",
+    "description": "Label of the Folder mode choice."
+  },
+  "modePopup": {
+    "message": "Popup — one cell, opens when clicked",
+    "description": "Popup mode option."
+  },
+  "modeInline": {
+    "message": "Inline — Shortcuts shown on the page",
+    "description": "Inline mode option."
+  },
+  "deleteFolder": {
+    "message": "Delete Folder",
+    "description": "Button that deletes a Folder."
+  },
+  "alsoDeleteBookmarks": {
+    "message": "Also delete its bookmarks",
+    "description": "Checkbox when deleting a Folder."
+  },
+  "color_red": {
+    "message": "Red",
+    "description": "Palette color name."
+  },
+  "color_orange": {
+    "message": "Orange",
+    "description": "Palette color name."
+  },
+  "color_yellow": {
+    "message": "Yellow",
+    "description": "Palette color name."
+  },
+  "color_green": {
+    "message": "Green",
+    "description": "Palette color name."
+  },
+  "color_teal": {
+    "message": "Teal",
+    "description": "Palette color name."
+  },
+  "color_blue": {
+    "message": "Blue",
+    "description": "Palette color name."
+  },
+  "color_purple": {
+    "message": "Purple",
+    "description": "Palette color name."
+  },
+  "color_pink": {
+    "message": "Pink",
+    "description": "Palette color name."
+  },
+  "icon": {
+    "message": "Icon",
+    "description": "Label of the Shortcut icon section."
+  },
+  "iconSite": {
+    "message": "Site icon",
+    "description": "Option/button: use the site's own icon (or letter tile)."
+  },
+  "iconUpload": {
+    "message": "Upload image…",
+    "description": "Button that uploads a custom icon image."
+  },
+  "iconFromUrl": {
+    "message": "Use image address",
+    "description": "Button that sets a custom icon from an image URL."
+  },
+  "iconUrlLabel": {
+    "message": "Image address",
+    "description": "Label of the custom icon URL field."
+  },
+  "iconUrlInvalid": {
+    "message": "Enter an image address starting with https://",
+    "description": "Error for an invalid icon URL."
+  },
+  "iconUploadError": {
+    "message": "That file couldn't be read as an image.",
+    "description": "Error when an uploaded icon can't be read."
+  },
+  "kbItemHint": {
+    "message": "Enter to move, F2 for settings",
+    "description": "Accessible description of an item in Edit mode: keys to move it or open its settings."
+  },
+  "moveFolderLabel": {
+    "message": "Move $NAME$",
+    "description": "Accessible name of the grip that moves an Inline Folder.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Work"
+      }
+    }
+  },
+  "kbPickedUp": {
+    "message": "$NAME$ picked up. Arrow keys move it, Enter drops it, Escape cancels.",
+    "description": "Announced when an item is picked up with the keyboard.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "GitHub"
+      }
+    }
+  },
+  "kbAtCell": {
+    "message": "Row $ROW$, column $COL$.",
+    "description": "Announced while moving an item with the keyboard: where it would land.",
+    "placeholders": {
+      "row": {
+        "content": "$1",
+        "example": "2"
+      },
+      "col": {
+        "content": "$2",
+        "example": "3"
+      }
+    }
+  },
+  "kbCantDrop": {
+    "message": "Row $ROW$, column $COL$: can't drop here.",
+    "description": "Announced while moving an item with the keyboard over a place it can't go.",
+    "placeholders": {
+      "row": {
+        "content": "$1",
+        "example": "2"
+      },
+      "col": {
+        "content": "$2",
+        "example": "3"
+      }
+    }
+  },
+  "kbIntoFolder": {
+    "message": "Into $FOLDER$.",
+    "description": "Announced while moving a Shortcut with the keyboard over a Folder.",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Work"
+      }
+    }
+  },
+  "kbOverShortcut": {
+    "message": "On $NAME$. Enter to swap or make a Folder.",
+    "description": "Announced while moving a Shortcut with the keyboard over another Shortcut.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Gmail"
+      }
+    }
+  },
+  "kbPosition": {
+    "message": "Position $POS$ of $COUNT$.",
+    "description": "Announced while reordering a Shortcut inside a Folder with the keyboard.",
+    "placeholders": {
+      "pos": {
+        "content": "$1",
+        "example": "2"
+      },
+      "count": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "kbDropped": {
+    "message": "$NAME$ dropped.",
+    "description": "Announced when an item moved with the keyboard is dropped.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "GitHub"
+      }
+    }
+  },
+  "kbNotMoved": {
+    "message": "$NAME$ not moved.",
+    "description": "Announced when a keyboard move ends where it started or can't be dropped.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "GitHub"
+      }
+    }
+  },
+  "kbCancelled": {
+    "message": "Move cancelled.",
+    "description": "Announced when a keyboard move is cancelled."
+  },
+  "kbChooseTitle": {
+    "message": "Swap or make a Folder?",
+    "description": "Title of the dialog asked when a Shortcut is dropped with the keyboard on another Shortcut."
+  },
+  "kbChooseText": {
+    "message": "$DRAGGED$ is on $TARGET$.",
+    "description": "Text of that dialog.",
+    "placeholders": {
+      "dragged": {
+        "content": "$1",
+        "example": "GitHub"
+      },
+      "target": {
+        "content": "$2",
+        "example": "Gmail"
+      }
+    }
+  },
+  "kbChooseSwap": {
+    "message": "Swap places",
+    "description": "Button: the two Shortcuts swap places."
+  },
+  "kbChooseFolder": {
+    "message": "Make a Folder",
+    "description": "Button: put the two Shortcuts in a new Folder."
+  },
+  "welcomeToolbarOne": {
+    "message": "Start with my Bookmarks Toolbar (1 Bookmark)",
+    "description": "First-run button that puts the one Bookmark on the Bookmarks Toolbar on the start page."
+  },
+  "welcomeToolbarOther": {
+    "message": "Start with my Bookmarks Toolbar ($COUNT$ Bookmarks)",
+    "description": "First-run button that puts the Bookmarks on the Bookmarks Toolbar on the start page.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "6"
+      }
+    }
+  },
+  "welcomeSeededOne": {
+    "message": "Added 1 Bookmark from your Bookmarks Toolbar.",
+    "description": "Announced after the first-run Toolbar button placed one Bookmark."
+  },
+  "welcomeSeededOther": {
+    "message": "Added $COUNT$ Bookmarks from your Bookmarks Toolbar.",
+    "description": "Announced after the first-run Toolbar button placed several Bookmarks.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "6"
+      }
+    }
+  },
+  "widget_clock": {
+    "message": "Clock",
+    "description": "Name of the Clock Widget."
+  },
+  "widget_search": {
+    "message": "Search",
+    "description": "Name of the Search Widget."
+  },
+  "widget_weather": {
+    "message": "Weather",
+    "description": "Name of the Weather Widget."
+  },
+  "widgetLabel": {
+    "message": "$NAME$, widget",
+    "description": "Accessible name of a Widget in Edit mode.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Clock"
+      }
+    }
+  },
+  "widgetSettingsTitle": {
+    "message": "$NAME$ settings",
+    "description": "Title of a Widget's settings dialog.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Weather"
+      }
+    }
+  },
+  "widgetNoSettings": {
+    "message": "This Widget has no settings.",
+    "description": "Shown in the settings of a Widget without any."
+  },
+  "removeWidget": {
+    "message": "Remove Widget",
+    "description": "Button in a Widget's settings that removes it from the start page."
+  },
+  "widgetRemoved": {
+    "message": "$NAME$ removed.",
+    "description": "Announced after a Widget is removed.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Clock"
+      }
+    }
+  },
+  "addWidgetButton": {
+    "message": "Add Widget",
+    "description": "Button in Edit mode that opens the list of Widgets to add."
+  },
+  "addWidgetTitle": {
+    "message": "Add a Widget",
+    "description": "Title of the dialog listing Widgets to add."
+  },
+  "widgetAdded": {
+    "message": "$NAME$ added.",
+    "description": "Announced after a Widget is added.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Clock"
+      }
+    }
+  },
+  "clockHourCycle": {
+    "message": "Time format",
+    "description": "Clock setting: 12- or 24-hour time."
+  },
+  "clockAuto": {
+    "message": "Automatic",
+    "description": "Clock time format: as usual for the browser's language."
+  },
+  "clock12": {
+    "message": "12-hour",
+    "description": "Clock time format option."
+  },
+  "clock24": {
+    "message": "24-hour",
+    "description": "Clock time format option."
+  },
+  "clockSeconds": {
+    "message": "Show seconds",
+    "description": "Clock setting."
+  },
+  "searchLabel": {
+    "message": "Search the web",
+    "description": "Accessible name and fallback placeholder of the Search Widget's box."
+  },
+  "searchPlaceholder": {
+    "message": "Search with $ENGINE$",
+    "description": "Placeholder of the Search Widget's box, with the default search engine's name.",
+    "placeholders": {
+      "engine": {
+        "content": "$1",
+        "example": "Google"
+      }
+    }
+  },
+  "searchButton": {
+    "message": "Search",
+    "description": "Button of the Search Widget."
+  },
+  "weatherSetCity": {
+    "message": "Set your city",
+    "description": "Weather Widget without a city yet: opens its settings."
+  },
+  "weatherLoading": {
+    "message": "Loading weather…",
+    "description": "Weather Widget while fetching."
+  },
+  "weatherUnavailable": {
+    "message": "Weather unavailable.",
+    "description": "Weather Widget when the forecast couldn't be fetched."
+  },
+  "weatherRetry": {
+    "message": "Try again",
+    "description": "Button that fetches the weather again."
+  },
+  "weatherStale": {
+    "message": "may be out of date",
+    "description": "After the attribution, when an older cached forecast is shown because fetching failed."
+  },
+  "weatherAttribution": {
+    "message": "Weather data by Open-Meteo.com",
+    "description": "Required attribution line of the Weather Widget."
+  },
+  "weatherNow": {
+    "message": "Now",
+    "description": "First entry of the Weather Widget's hourly forecast."
+  },
+  "weatherHourly": {
+    "message": "Hourly forecast for today",
+    "description": "Accessible name of the hourly forecast list."
+  },
+  "weatherTomorrow": {
+    "message": "Tomorrow",
+    "description": "Label of tomorrow's forecast."
+  },
+  "weatherTomorrowLabel": {
+    "message": "Tomorrow: $CONDITIONS$, high $HIGH$, low $LOW$",
+    "description": "Accessible description of tomorrow's forecast.",
+    "placeholders": {
+      "conditions": {
+        "content": "$1",
+        "example": "Rain"
+      },
+      "high": {
+        "content": "$2",
+        "example": "12°"
+      },
+      "low": {
+        "content": "$3",
+        "example": "4°"
+      }
+    }
+  },
+  "weatherSun": {
+    "message": "Sunrise $RISE$, sunset $SET$",
+    "description": "Accessible description of the sun arc.",
+    "placeholders": {
+      "rise": {
+        "content": "$1",
+        "example": "7:45 AM"
+      },
+      "set": {
+        "content": "$2",
+        "example": "4:30 PM"
+      }
+    }
+  },
+  "weatherCity": {
+    "message": "City",
+    "description": "Weather setting: label of the city search box."
+  },
+  "weatherCityPlaceholder": {
+    "message": "e.g. Berlin",
+    "description": "Placeholder of the city search box."
+  },
+  "weatherFind": {
+    "message": "Find",
+    "description": "Button that looks up cities by name."
+  },
+  "weatherCityHint": {
+    "message": "Type a city and choose it from the list. Only its location is sent to Open-Meteo.",
+    "description": "Hint under the city search box when no city is set."
+  },
+  "weatherCurrentCity": {
+    "message": "Showing the weather for $CITY$.",
+    "description": "Weather settings: the chosen city.",
+    "placeholders": {
+      "city": {
+        "content": "$1",
+        "example": "Berlin, Land Berlin, Germany"
+      }
+    }
+  },
+  "weatherSearching": {
+    "message": "Looking for cities…",
+    "description": "While looking up cities."
+  },
+  "weatherNoCities": {
+    "message": "No city found with that name.",
+    "description": "No geocoding results."
+  },
+  "weatherSearchFailed": {
+    "message": "Couldn't look for cities. Check your connection and try again.",
+    "description": "Geocoding failed."
+  },
+  "weatherResults": {
+    "message": "Cities found",
+    "description": "Accessible name of the list of cities found."
+  },
+  "weatherUnits": {
+    "message": "Temperature",
+    "description": "Weather setting: °C or °F."
+  },
+  "weatherUnitsAuto": {
+    "message": "Automatic ($UNIT$)",
+    "description": "Temperature unit from the browser's language, with the unit that gives.",
+    "placeholders": {
+      "unit": {
+        "content": "$1",
+        "example": "°C"
+      }
+    }
+  },
+  "weatherCelsius": {
+    "message": "Celsius (°C)",
+    "description": "Temperature unit option."
+  },
+  "weatherFahrenheit": {
+    "message": "Fahrenheit (°F)",
+    "description": "Temperature unit option."
+  },
+  "wx_clear": {
+    "message": "Clear",
+    "description": "Weather conditions."
+  },
+  "wx_mostlyClear": {
+    "message": "Mostly clear",
+    "description": "Weather conditions."
+  },
+  "wx_partlyCloudy": {
+    "message": "Partly cloudy",
+    "description": "Weather conditions."
+  },
+  "wx_overcast": {
+    "message": "Overcast",
+    "description": "Weather conditions."
+  },
+  "wx_fog": {
+    "message": "Fog",
+    "description": "Weather conditions."
+  },
+  "wx_drizzle": {
+    "message": "Drizzle",
+    "description": "Weather conditions."
+  },
+  "wx_freezingRain": {
+    "message": "Freezing rain",
+    "description": "Weather conditions."
+  },
+  "wx_rain": {
+    "message": "Rain",
+    "description": "Weather conditions."
+  },
+  "wx_snow": {
+    "message": "Snow",
+    "description": "Weather conditions."
+  },
+  "wx_showers": {
+    "message": "Showers",
+    "description": "Weather conditions."
+  },
+  "wx_snowShowers": {
+    "message": "Snow showers",
+    "description": "Weather conditions."
+  },
+  "wx_thunderstorm": {
+    "message": "Thunderstorm",
+    "description": "Weather conditions."
+  },
+  "wx_unknown": {
+    "message": "Unknown conditions",
+    "description": "Weather conditions."
+  }
+}

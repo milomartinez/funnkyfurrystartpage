@@ -1,0 +1,7 @@
+node_modules/
+dist/
+web-ext-artifacts/
+*.log
+.idea/workspace.xml
+.idea/shelf/
+dev-profile/

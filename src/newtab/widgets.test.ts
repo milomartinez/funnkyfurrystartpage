@@ -1,0 +1,140 @@
+/**
+ * Widgets on the whole start page against the preview adapter: first run places every
+ * Widget; Weather goes from "Set your city" to a forecast (Open-Meteo faked); Widgets
+ * can be configured, removed and added in Edit mode. Its own file, for a fresh page.
+ */
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { FIXTURE_NOW, forecastJson, geocodingJson } from '@/widgets/weather/forecast.fixture';
+
+vi.mock('@/browser', () => import('@/browser/preview'));
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+});
+
+async function settle() {
+  await flushPromises();
+  await new Promise((r) => setTimeout(r, 200));
+  await flushPromises();
+}
+
+let wrapper: VueWrapper | undefined;
+async function freshPage() {
+  localStorage.clear();
+  const { adapter } = await import('@/browser/preview');
+  await adapter.storage.save(undefined);
+  const { useUi } = await import('./composables/useUi');
+  useUi().editMode.value = false;
+  const { default: App } = await import('./App.vue');
+  wrapper = mount(App, { attachTo: document.body });
+  await settle();
+  return wrapper;
+}
+
+afterEach(() => {
+  wrapper?.unmount();
+  wrapper = undefined;
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+const altE = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', altKey: true }));
+const closeDialog = (w: VueWrapper) => (w.get('dialog[open] button[aria-label="Close"]').element as HTMLButtonElement).click();
+
+describe('Widgets', () => {
+  it('first run places every Widget, with the welcome card below them', async () => {
+    const w = await freshPage();
+    const widgets = w.findAll('[data-item-key^="widget:"]');
+    expect(widgets.map((x) => x.attributes('aria-label'))).toEqual(['Clock', 'Search', 'Weather']);
+    expect(w.find('time').exists()).toBe(true);
+    expect(w.get('input[type="search"][data-search-widget]').attributes('placeholder')).toBe('Search with DuckDuckGo');
+    expect(w.text()).toContain('Set your city');
+    expect(w.text()).toContain('Pick some Bookmarks to get started.');
+    const saved = JSON.parse(localStorage.getItem('preview:startPage') ?? '{}').settings;
+    expect(saved.firstRunDone).toBe(true);
+    expect(saved.widgets.map((x: { type: string }) => x.type)).toEqual(['clock', 'search', 'weather']);
+  });
+
+  it('Weather: set a city, then see its forecast', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(FIXTURE_NOW);
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', (url: string) => {
+      urls.push(url);
+      const json = url.includes('geocoding') ? geocodingJson() : forecastJson();
+      return Promise.resolve(new Response(JSON.stringify(json), { status: 200 }));
+    });
+    const w = await freshPage();
+
+    await w.findAll('button').find((b) => b.text().includes('Set your city'))!.trigger('click');
+    await settle();
+    const dialog = w.get('dialog[open]');
+    expect(dialog.text()).toContain('Weather settings');
+    await dialog.get('input[type="search"]').setValue('Berlin');
+    await dialog.get('form').trigger('submit');
+    await settle();
+    const berlin = w.findAll('dialog[open] button').find((b) => b.text() === 'Berlin, Land Berlin, Germany');
+    expect(berlin).toBeDefined();
+    await berlin!.trigger('click');
+    await settle();
+    expect(w.get('dialog[open]').text()).toContain('Showing the weather for Berlin, Land Berlin, Germany.');
+    closeDialog(w);
+    altE(); // leave Edit mode
+    await settle();
+
+    const weather = w.get('[data-item-key^="widget:"][aria-label="Weather"]');
+    expect(weather.text()).toContain('Berlin · Partly cloudy');
+    expect(weather.text()).toMatch(/21\s?°F/); // en-US: °F unless chosen
+    expect(weather.text()).toContain('Tomorrow');
+    expect(weather.findAll('.hour')).toHaveLength(10); // 14:00 to 23:00
+    expect(weather.get('.hour').text()).toContain('Now');
+    expect(weather.get('[role="img"][aria-label^="Sunrise"]').attributes('aria-label')).toBe('Sunrise 8:10 AM, sunset 4:00 PM');
+    expect(weather.get('a[href="https://open-meteo.com/"]').text()).toBe('Weather data by Open-Meteo.com');
+    expect(urls.some((u) => u.includes('temperature_unit=fahrenheit') && u.includes('latitude=52.5244'))).toBe(true);
+  });
+
+  it('in Edit mode, a Widget opens its settings, can be removed, and added back', async () => {
+    const w = await freshPage();
+    altE();
+    await settle();
+    const clock = w.get('[data-item-key^="widget:"][aria-label="Clock, widget"]');
+    expect(clock.attributes('tabindex')).toBe('0');
+    expect(clock.get('.view').attributes('inert')).toBeDefined();
+    await clock.trigger('click');
+    await settle();
+    const dialog = w.get('dialog[open]');
+    expect(dialog.text()).toContain('Clock settings');
+    await dialog.get('input[type="checkbox"]').setValue(true); // show seconds
+    await settle();
+    const savedClock = () =>
+      JSON.parse(localStorage.getItem('preview:startPage') ?? '{}').settings.widgets.find((x: { type: string }) => x.type === 'clock');
+    expect(savedClock().settings).toEqual({ seconds: true });
+
+    await w.findAll('dialog[open] button').find((b) => b.text() === 'Remove Widget')!.trigger('click');
+    await settle();
+    expect(savedClock()).toBeUndefined();
+    expect(w.find('[aria-label="Clock, widget"]').exists()).toBe(false);
+    expect(w.get('.page-status').text()).toBe('Clock removed.');
+
+    await w.findAll('button').find((b) => b.text() === 'Add Widget')!.trigger('click');
+    await settle();
+    await w.findAll('dialog[open] button').find((b) => b.text().startsWith('Clock'))!.trigger('click');
+    await settle();
+    expect(savedClock().span).toEqual({ cols: 2, rows: 1 });
+    expect(w.find('[aria-label="Clock, widget"]').exists()).toBe(true);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Clock, widget');
+  });
+});

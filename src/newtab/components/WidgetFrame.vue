@@ -1,0 +1,74 @@
+<script setup lang="ts">
+/**
+ * A Widget on the grid: a card around the Widget's own view. In Edit mode the view
+ * can't be used (`inert`); the card itself is focusable, a click / F2 / Shift+F10 /
+ * the context-menu key opens its settings, and Enter or Space picks it up to move it.
+ * The view stays mounted across Edit mode, so the Weather doesn't fetch again.
+ */
+import { computed } from 'vue';
+
+import type { WidgetConfig } from '@/shared/types';
+import { widgetName, widgetView } from '@/widgets/registry';
+import { isSettingsKey, useUi } from '../composables/useUi';
+import { t } from '../i18n';
+
+const props = defineProps<{ widget: WidgetConfig }>();
+const ui = useUi();
+
+const view = computed(() => widgetView(props.widget.type)?.view);
+const name = computed(() => t(widgetName(props.widget.type)));
+
+function openSettings(e: Event) {
+  if (!ui.editMode.value) return;
+  e.preventDefault();
+  ui.openSettings({ kind: 'widget', widgetId: props.widget.id });
+}
+</script>
+
+<template>
+  <div
+    class="widget"
+    :class="{ editing: ui.editMode.value }"
+    :role="ui.editMode.value ? 'button' : 'group'"
+    :tabindex="ui.editMode.value ? 0 : undefined"
+    :aria-label="ui.editMode.value ? t('widgetLabel', name) : name"
+    :aria-description="ui.editMode.value ? t('kbItemHint') : undefined"
+    :data-item-key="`widget:${widget.id}`"
+    @click="openSettings"
+    @keydown="isSettingsKey($event) && openSettings($event)"
+    @contextmenu="openSettings"
+  >
+    <div class="view" :inert="ui.editMode.value">
+      <component :is="view" v-if="view" :widget="widget" />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.widget {
+  height: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+  overflow: hidden;
+}
+.view {
+  height: 100%;
+}
+.widget.editing {
+  border-style: dashed;
+  cursor: pointer;
+  animation: wiggle 0.5s ease-in-out infinite alternate;
+}
+@keyframes wiggle {
+  from {
+    transform: rotate(-0.3deg);
+  }
+  to {
+    transform: rotate(0.3deg);
+  }
+}
+</style>
