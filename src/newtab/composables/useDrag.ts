@@ -39,7 +39,7 @@ export function useDrag(): Drag {
         new Promise<MergeChoice>((resolve) => {
           ui.mergeChoice.value = { dragged: describe(draggedKey), target: describe(targetKey), resolve };
         }),
-      commitResize: (folderId, span) => void store.applyResize(folderId, span, ui.columns.value),
+      commitResize: (key, span) => void store.applyResize(key, span, ui.columns.value),
       async commit(src, t) {
         const result = await store.applyDrop(src, t, ui.columns.value);
         // A merge made a Folder: open its settings with the name ready to edit (spec §2.1).

@@ -137,4 +137,72 @@ describe('Widgets', () => {
     expect(w.find('[aria-label="Clock, widget"]').exists()).toBe(true);
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Clock, widget');
   });
+
+  it('Clock: add other cities; it grows to show them once there is room', async () => {
+    const w = await freshPage();
+    altE();
+    await settle();
+    await w.get('[aria-label="Clock, widget"]').trigger('click');
+    await settle();
+    const savedClock = () =>
+      JSON.parse(localStorage.getItem('preview:startPage') ?? '{}').settings.widgets.find((x: { type: string }) => x.type === 'clock');
+
+    await w.get('dialog[open] input[type="search"]').setValue('tokyo');
+    await w.findAll('dialog[open] button').find((b) => b.text().startsWith('Tokyo'))!.trigger('click');
+    await settle();
+    expect(savedClock().settings.cities).toEqual([{ timeZone: 'Asia/Tokyo', label: 'Tokyo' }]);
+    expect(w.get('.page-status').text()).toBe('Tokyo added.');
+
+    // The test page is one column wide: the Search Widget is right below the Clock, no room yet.
+    expect(savedClock().span).toEqual({ cols: 2, rows: 1 });
+    expect(w.get('dialog[open]').text()).toContain('Make room next to and below the Clock to show all cities.');
+
+    // Rename it.
+    const name = w.get('dialog[open] input[aria-label="Name shown for Asia/Tokyo"]');
+    await name.setValue('Office');
+    await name.trigger('change');
+    await settle();
+    expect(savedClock().settings.cities[0].label).toBe('Office');
+    closeDialog(w);
+    await settle();
+
+    // Search out of the way: the Clock grows by itself and shows the city.
+    await w.get('[aria-label="Search, widget"]').trigger('click');
+    await settle();
+    await w.findAll('dialog[open] button').find((b) => b.text() === 'Remove Widget')!.trigger('click');
+    await settle();
+    expect(savedClock().span).toEqual({ cols: 2, rows: 2 });
+    const clock = w.get('[aria-label="Clock, widget"]');
+    expect(clock.get('.city-name').text()).toBe('Office');
+    expect(clock.get('.city-time').text()).toMatch(/\d/);
+
+    // Removing the city shrinks it back.
+    await clock.trigger('click');
+    await settle();
+    await w.get('dialog[open] button[aria-label="Remove Office"]').trigger('click');
+    await settle();
+    expect(savedClock().settings.cities).toEqual([]);
+    expect(savedClock().span).toEqual({ cols: 2, rows: 1 });
+  });
+
+  it('Shift+arrow keys resize a Widget in Edit mode (here only taller: the test page is one column wide)', async () => {
+    const w = await freshPage();
+    altE();
+    await settle();
+    const weather = () => w.get('[aria-label="Weather, widget"]');
+    expect(weather().attributes('aria-description')).toBe('Enter to move, Shift+arrow keys to resize, F2 for settings');
+    expect(weather().find('[data-resize-handle]').exists()).toBe(true);
+    const savedWeather = () =>
+      JSON.parse(localStorage.getItem('preview:startPage') ?? '{}').settings.widgets.find((x: { type: string }) => x.type === 'weather');
+
+    await weather().trigger('keydown', { key: 'ArrowDown', shiftKey: true });
+    await settle();
+    expect(savedWeather().span).toEqual({ cols: 4, rows: 3 });
+    expect(document.body.textContent).toContain('Weather: 4 by 3.');
+
+    await weather().trigger('keydown', { key: 'ArrowDown', shiftKey: true }); // 3 rows at most
+    await settle();
+    expect(savedWeather().span).toEqual({ cols: 4, rows: 3 });
+    expect(document.body.textContent).toContain("Weather can't be resized that way.");
+  });
 });

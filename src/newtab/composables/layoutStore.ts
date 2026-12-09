@@ -9,7 +9,8 @@ import { computed, ref, shallowRef } from 'vue';
 
 import type { BrowserAdapter } from '@/browser/api';
 import { flattenBookmarks, toolbarBookmarks, type BookmarkEntry, type BookmarkNode } from '@/core/bookmarks';
-import { drop, resizeInlineFolder, type DragSource, type DropResult, type DropTarget } from '@/core/drag';
+import { widgetLimits } from '@/widgets/catalog';
+import { drop, growWidget, resizeGridItem, type DragSource, type DropResult, type DropTarget } from '@/core/drag';
 import { firstEmptyCell } from '@/core/grid';
 import * as rules from '@/core/layout';
 import { reconcile } from '@/core/reconcile';
@@ -187,8 +188,9 @@ export function createLayoutStore(adapter: BrowserAdapter, options: LayoutStoreO
     },
 
     /** Resize an Inline Folder (rules in core/drag.ts); refused sizes change nothing. */
-    async applyResize(folderId: string, span: Span, columns: number): Promise<DropResult> {
-      const result = resizeInlineFolder(layout.value, folderId, span, { columns, now: now() });
+    /** Resize an Inline Folder or a Widget (`folder:<id>`, `widget:<id>`). */
+    async applyResize(key: string, span: Span, columns: number): Promise<DropResult> {
+      const result = resizeGridItem(layout.value, key, span, { columns, now: now(), widgetLimits });
       if (result.ok) await commit(result.layout);
       return result;
     },
@@ -206,6 +208,16 @@ export function createLayoutStore(adapter: BrowserAdapter, options: LayoutStoreO
 
     setWidgetSettings(id: string, widgetSettings: Record<string, unknown>) {
       return commit(rules.setWidgetSettings(layout.value, id, widgetSettings));
+    },
+
+    /**
+     * Make a Widget `rows` tall, and at least `minCols` wide, if the space is free (no
+     * type limits; see core growWidget); false if something is in the way.
+     */
+    async growWidget(id: string, size: { rows: number; minCols?: number }, columns: number): Promise<boolean> {
+      const result = growWidget(layout.value, id, size, { columns });
+      if (result.ok && result.layout !== layout.value) await commit(result.layout);
+      return result.ok;
     },
 
     setShortcutColor(bookmarkId: string, color: PaletteColor | undefined) {

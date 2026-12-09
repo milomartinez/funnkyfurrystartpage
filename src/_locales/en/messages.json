@@ -768,5 +768,147 @@
   "wx_unknown": {
     "message": "Unknown conditions",
     "description": "Weather conditions."
+  },
+  "clockCities": {
+    "message": "Other cities",
+    "description": "Clock setting: clocks for other time zones."
+  },
+  "clockCitiesList": {
+    "message": "Other cities",
+    "description": "Accessible name of the list of other cities on the Clock."
+  },
+  "clockDayAhead": {
+    "message": "+1 day",
+    "description": "After a city's time on the Clock when its date is a day ahead."
+  },
+  "clockDayBehind": {
+    "message": "−1 day",
+    "description": "After a city's time on the Clock when its date is a day behind."
+  },
+  "clockFindCity": {
+    "message": "Add a city",
+    "description": "Label of the time zone search box in Clock settings."
+  },
+  "clockCityPlaceholder": {
+    "message": "e.g. Tokyo or UTC+9",
+    "description": "Placeholder of the time zone search box."
+  },
+  "clockCityHint": {
+    "message": "Each time zone is listed under its main city: for Barcelona, add Madrid and rename it.",
+    "description": "Hint under the time zone search box."
+  },
+  "clockNoZones": {
+    "message": "No time zone found.",
+    "description": "No time zone matches what was typed."
+  },
+  "clockZonesFound": {
+    "message": "Time zones found",
+    "description": "Accessible name of the list of matching time zones."
+  },
+  "clockCityName": {
+    "message": "Name shown for $ZONE$",
+    "description": "Accessible name of a city's rename box.",
+    "placeholders": {
+      "zone": {
+        "content": "$1",
+        "example": "Europe/Madrid"
+      }
+    }
+  },
+  "clockMoveUp": {
+    "message": "Move $CITY$ up",
+    "description": "Button that moves a city up the list.",
+    "placeholders": {
+      "city": {
+        "content": "$1",
+        "example": "Tokyo"
+      }
+    }
+  },
+  "clockMoveDown": {
+    "message": "Move $CITY$ down",
+    "description": "Button that moves a city down the list.",
+    "placeholders": {
+      "city": {
+        "content": "$1",
+        "example": "Tokyo"
+      }
+    }
+  },
+  "clockRemoveCity": {
+    "message": "Remove $CITY$",
+    "description": "Button that removes a city from the Clock.",
+    "placeholders": {
+      "city": {
+        "content": "$1",
+        "example": "Tokyo"
+      }
+    }
+  },
+  "clockCityAdded": {
+    "message": "$CITY$ added.",
+    "description": "Announced after adding a city.",
+    "placeholders": {
+      "city": {
+        "content": "$1",
+        "example": "Tokyo"
+      }
+    }
+  },
+  "clockCityRemoved": {
+    "message": "$CITY$ removed.",
+    "description": "Announced after removing a city.",
+    "placeholders": {
+      "city": {
+        "content": "$1",
+        "example": "Tokyo"
+      }
+    }
+  },
+  "clockCitiesFull": {
+    "message": "You can show up to $MAX$ cities.",
+    "description": "Shown instead of the search box when the Clock has the most cities.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "6"
+      }
+    }
+  },
+  "clockNeedsRoom": {
+    "message": "Make room next to and below the Clock to show all cities.",
+    "description": "The Clock couldn't grow because something on the grid is in the way."
+  },
+  "kbResizableHint": {
+    "message": "Enter to move, Shift+arrow keys to resize, F2 for settings",
+    "description": "Keyboard hint for a focused Widget or Inline Folder in Edit mode."
+  },
+  "kbResized": {
+    "message": "$NAME$: $COLS$ by $ROWS$.",
+    "description": "Announced after resizing with Shift+arrow keys: the new size in grid cells.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Weather"
+      },
+      "cols": {
+        "content": "$2",
+        "example": "5"
+      },
+      "rows": {
+        "content": "$3",
+        "example": "2"
+      }
+    }
+  },
+  "kbResizeLimit": {
+    "message": "$NAME$ can't be resized that way.",
+    "description": "Announced when Shift+arrow can't resize: at its smallest or largest, the grid edge, or something in the way.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Weather"
+      }
+    }
   }
 }

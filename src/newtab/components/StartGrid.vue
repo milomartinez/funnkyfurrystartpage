@@ -72,14 +72,19 @@ function spanOf(key: string) {
   return arrangement.value.spans.get(key) ?? { cols: 1, rows: 1 };
 }
 
+/** Inline Folders and Widgets can be resized (Popup Folders and Shortcuts are one cell). */
+const resizable = (item: Item) => item.kind === 'widget' || (item.kind === 'folder' && item.folder.mode === 'inline');
+
 /**
- * Enter/Space on a focused grid item in Edit mode picks it up for keyboard moving. Only
- * the item itself counts (`data-item-key`), not controls inside it: an Inline Folder
- * moves by its grip, and its cards handle their own keys.
+ * Keys on a focused grid item in Edit mode: Shift+arrows resize it (if it can be), Enter
+ * or Space pick it up for keyboard moving. Only the item itself counts
+ * (`data-item-key`), not controls inside it: an Inline Folder moves by its grip, and its
+ * cards handle their own keys.
  */
 function onCellKeydown(e: KeyboardEvent, item: Item) {
   const t = e.target instanceof HTMLElement ? e.target : null;
   if (!t || t.closest('[data-item-key]')?.getAttribute('data-item-key') !== item.key) return;
+  if (resizable(item) && drag.keyResize(e, item.key, spanOf(item.key))) return;
   const cell = arrangement.value.cells.get(item.key);
   if (cell) drag.keyPickUp(e, sourceOf(item), t, cell, spanOf(item.key));
 }
@@ -115,14 +120,14 @@ function sourceOf(item: Item): DragSource {
 }
 
 /**
- * Start a (possible) drag, or a resize from an Inline Folder's corner handle. Items with
- * a drag handle only drag by it (their body holds other controls).
+ * Start a (possible) drag, or a resize from an Inline Folder's or Widget's corner handle.
+ * Items with a drag handle only drag by it (their body holds other controls).
  */
 function onPointerDown(e: PointerEvent, item: Item) {
   const el = e.currentTarget as HTMLElement;
-  if (item.kind === 'folder' && e.target instanceof Element && e.target.closest('[data-resize-handle]')) {
+  if (resizable(item) && e.target instanceof Element && e.target.closest('[data-resize-handle]')) {
     const cell = arrangement.value.cells.get(item.key);
-    if (cell) drag.pressResize(e, item.folder.id, cell, spanOf(item.key));
+    if (cell) drag.pressResize(e, item.key, cell, spanOf(item.key));
     return;
   }
   // Outside Edit mode an Inline Folder's body only long-presses into Edit mode (it
@@ -180,7 +185,7 @@ onBeforeUnmount(() => {
         :class="{
           dragging: drag.dragKey.value === item.key,
           'drop-target': drag.highlightKey.value === item.key,
-          resizing: item.kind === 'folder' && drag.resizing.value === item.folder.id,
+          resizing: drag.resizing.value === item.key,
         }"
         :style="place(item.key)"
         @pointerdown="onPointerDown($event, item)"

@@ -3,7 +3,7 @@ import { nextTick, ref } from 'vue';
 
 import type { DragSource, DropTarget } from '@/core/drag';
 import type { GridGeometry } from '@/core/drag-target';
-import { createFolder, emptyLayout, placeBookmark, setFolderMode, type Layout } from '@/core/layout';
+import { addWidget, createFolder, emptyLayout, placeBookmark, setFolderMode, type Layout } from '@/core/layout';
 import { createDrag, type DragDeps } from './dragController';
 
 // 4 columns, 100 × 50 px cells, 10 px gaps: cell (row r, col c) starts at (110c, 60r).
@@ -369,17 +369,17 @@ describe('resizing an Inline Folder', () => {
   }
   const spanOfF = (l: Layout | null) => l?.folders.find((f) => f.id === 'F')?.span;
   const pressHandle = (d: ReturnType<typeof setup>) =>
-    d.drag.pressResize(pointer('pointerdown', at(2, 1)), 'F', { row: 1, col: 0 }, { cols: 2, rows: 2 });
+    d.drag.pressResize(pointer('pointerdown', at(2, 1)), 'folder:F', { row: 1, col: 0 }, { cols: 2, rows: 2 });
 
   it('previews the new size and commits it on release', () => {
     const d = setup(resizeLayout());
     pressHandle(d);
     move(at(3, 2));
-    expect(d.drag.resizing.value).toBe('F');
+    expect(d.drag.resizing.value).toBe('folder:F');
     expect(d.drag.active.value).toBe(true);
     expect(spanOfF(d.drag.preview.value)).toEqual({ cols: 3, rows: 3 });
     up(at(3, 2));
-    expect(d.resizes).toEqual([['F', { cols: 3, rows: 3 }]]);
+    expect(d.resizes).toEqual([['folder:F', { cols: 3, rows: 3 }]]);
     expect(d.drag.resizing.value).toBeNull();
     expect(d.drag.preview.value).toBeNull();
   });
@@ -391,7 +391,7 @@ describe('resizing an Inline Folder', () => {
     move(at(3, 3)); // 4 wide would cover c
     expect(spanOfF(d.drag.preview.value)).toEqual({ cols: 3, rows: 3 });
     up(at(3, 3));
-    expect(d.resizes).toEqual([['F', { cols: 3, rows: 3 }]]);
+    expect(d.resizes).toEqual([['folder:F', { cols: 3, rows: 3 }]]);
   });
 
   it('commits nothing when it ends at its original size (or smaller than 2×2)', () => {
@@ -423,7 +423,7 @@ describe('resizing an Inline Folder', () => {
     press(d, at(0, 0), A);
     move(at(3, 2));
     expect(d.drag.source.value).toBeNull();
-    expect(d.drag.resizing.value).toBe('F');
+    expect(d.drag.resizing.value).toBe('folder:F');
   });
 });
 
@@ -819,5 +819,56 @@ describe('keyboard', () => {
     press_('ArrowLeft');
     expect(d.drag.announcement.value).not.toBe(first);
     expect(d.drag.announcement.value.trim()).toBe(first.trim());
+  });
+});
+
+describe('resizing a Widget', () => {
+  /** W W . .  /  W W . .  /  . . . c   (Weather 2×2 at the top left) */
+  function widgetLayout(): Layout {
+    const l = addWidget(emptyLayout(), { id: 'W', type: 'weather', cell: { row: 0, col: 0 }, span: { cols: 2, rows: 2 } });
+    return placeBookmark(l, 'c', { kind: 'page', cell: { row: 2, col: 3 } }, 1);
+  }
+  const keydown = (key: string, init: KeyboardEventInit = { shiftKey: true }) => new KeyboardEvent('keydown', { key, cancelable: true, ...init });
+
+  it('drags its corner handle within its type limits (Weather: at most 3 rows)', () => {
+    const d = setup(widgetLayout());
+    d.drag.pressResize(pointer('pointerdown', at(1, 1)), 'widget:W', { row: 0, col: 0 }, { cols: 2, rows: 2 });
+    move(at(3, 2));
+    expect(d.drag.resizing.value).toBe('widget:W');
+    expect(d.drag.preview.value?.widgets[0]?.span).toEqual({ cols: 3, rows: 3 });
+    move(at(0, 0)); // smaller than 2×2: held at the smallest
+    expect(d.drag.preview.value).toBeNull();
+    move(at(5, 3)); // would cover "c": keeps the last size that worked
+    expect(d.drag.preview.value).toBeNull();
+    move(at(2, 2));
+    up(at(2, 2));
+    expect(d.resizes).toEqual([['widget:W', { cols: 3, rows: 3 }]]);
+  });
+
+  it('Shift+arrow keys resize it a cell at a time, and say so', () => {
+    const d = setup(widgetLayout(), { text: (key, subs) => [key, ...subs].join(' ') });
+    const right = keydown('ArrowRight');
+    expect(d.drag.keyResize(right, 'widget:W', { cols: 2, rows: 2 })).toBe(true);
+    expect(right.defaultPrevented).toBe(true);
+    expect(d.resizes).toEqual([['widget:W', { cols: 3, rows: 2 }]]);
+    expect(d.drag.announcement.value).toBe('kbResized widget:W 3 2');
+
+    expect(d.drag.keyResize(keydown('ArrowUp'), 'widget:W', { cols: 2, rows: 2 })).toBe(true); // already its smallest
+    expect(d.drag.announcement.value).toBe('kbResizeLimit widget:W');
+    expect(d.resizes).toHaveLength(1);
+
+    expect(d.drag.keyResize(keydown('ArrowRight', {}), 'widget:W', { cols: 2, rows: 2 })).toBe(false); // no Shift: a move key
+    expect(d.drag.keyResize(keydown('Enter'), 'widget:W', { cols: 2, rows: 2 })).toBe(false);
+    d.editMode.value = false;
+    expect(d.drag.keyResize(keydown('ArrowRight'), 'widget:W', { cols: 2, rows: 2 })).toBe(false);
+  });
+
+  it('Shift+arrow keys also resize Inline Folders, never below 2×2', () => {
+    const d = setup(sample(), { text: (key, subs) => [key, ...subs].join(' ') });
+    d.drag.keyResize(keydown('ArrowDown'), 'folder:F', { cols: 2, rows: 2 });
+    expect(d.resizes).toEqual([['folder:F', { cols: 2, rows: 3 }]]);
+    d.drag.keyResize(keydown('ArrowLeft'), 'folder:F', { cols: 2, rows: 2 });
+    expect(d.resizes).toHaveLength(1);
+    expect(d.drag.announcement.value).toBe('kbResizeLimit folder:F');
   });
 });

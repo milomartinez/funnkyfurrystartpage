@@ -2,7 +2,8 @@
 /**
  * A Widget on the grid: a card around the Widget's own view. In Edit mode the view
  * can't be used (`inert`); the card itself is focusable, a click / F2 / Shift+F10 /
- * the context-menu key opens its settings, and Enter or Space picks it up to move it.
+ * the context-menu key opens its settings, Enter or Space picks it up to move it, and
+ * its corner handle or Shift+arrow keys resize it (StartGrid handles both).
  * The view stays mounted across Edit mode, so the Weather doesn't fetch again.
  */
 import { computed } from 'vue';
@@ -32,7 +33,7 @@ function openSettings(e: Event) {
     :role="ui.editMode.value ? 'button' : 'group'"
     :tabindex="ui.editMode.value ? 0 : undefined"
     :aria-label="ui.editMode.value ? t('widgetLabel', name) : name"
-    :aria-description="ui.editMode.value ? t('kbItemHint') : undefined"
+    :aria-description="ui.editMode.value ? t('kbResizableHint') : undefined"
     :data-item-key="`widget:${widget.id}`"
     @click="openSettings"
     @keydown="isSettingsKey($event) && openSettings($event)"
@@ -41,11 +42,20 @@ function openSettings(e: Event) {
     <div class="view" :inert="ui.editMode.value">
       <component :is="view" v-if="view" :widget="widget" />
     </div>
+    <span
+      v-if="ui.editMode.value"
+      class="resize"
+      data-resize-handle
+      :title="t('dragToResize')"
+      aria-hidden="true"
+      @click.stop
+    />
   </div>
 </template>
 
 <style scoped>
 .widget {
+  position: relative;
   height: 100%;
   box-sizing: border-box;
   border: 1px solid var(--border);
@@ -62,6 +72,17 @@ function openSettings(e: Event) {
   border-style: dashed;
   cursor: pointer;
   animation: wiggle 0.5s ease-in-out infinite alternate;
+}
+.resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  border-bottom-right-radius: inherit;
+  background: linear-gradient(135deg, transparent 50%, var(--text-muted) 50% 58%, transparent 58% 70%, var(--text-muted) 70% 78%, transparent 78%);
+  cursor: nwse-resize;
+  touch-action: none;
 }
 @keyframes wiggle {
   from {

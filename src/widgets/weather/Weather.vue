@@ -161,7 +161,7 @@ const sunDot = computed(() => {
 
 <style scoped>
 .weather {
-  container-type: inline-size;
+  container-type: size;
   display: grid;
   grid-template-rows: auto 1fr auto;
   gap: var(--space-1);
@@ -282,6 +282,26 @@ const sunDot = computed(() => {
 }
 .attribution a {
   color: inherit;
+}
+/* Three rows tall: a bigger hourly forecast. */
+@container (min-height: 220px) {
+  .icon.big {
+    font-size: 40px;
+  }
+  .temp {
+    font-size: 28px;
+  }
+  .hour {
+    width: 56px;
+    gap: 2px;
+    font-size: 15px;
+  }
+  .h-time {
+    font-size: var(--font-size-small);
+  }
+  .h-icon {
+    font-size: 24px;
+  }
 }
 @container (max-width: 400px) {
   .sun {

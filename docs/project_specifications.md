@@ -69,9 +69,9 @@ Firefox Bookmarks own the pages; the extension owns the layout ([ADR 0001](adr/0
 
 ### 2.2 Widget System
 **First release**
-- [ ] **Clock/Date** — no permissions, no network; settings: 12/24 h, show seconds; default 2×1
-- [ ] **Search** — Firefox `search` API, so it uses the user's own default engine (nothing stored); default 4×1
-- [ ] **Weather** — Open-Meteo ([ADR 0003](adr/0003-open-meteo-for-weather.md)); default 4×2
+- [ ] **Clock/Date** — no permissions, no network; settings: 12/24 h, show seconds, other cities (up to 6 time zones from the browser's own list, renamable; the Clock grows a row per 3 cities when there's room); default 2×1, resizable 1×1 to 4×4 (at least 2 wide with other cities; one cell wide shows a short date)
+- [ ] **Search** — Firefox `search` API, so it uses the user's own default engine (nothing stored); default 4×1, resizable 2×1 to 8×1
+- [ ] **Weather** — Open-Meteo ([ADR 0003](adr/0003-open-meteo-for-weather.md)); default 4×2, resizable 2×2 to 6×3
   - [ ] Current conditions + city; tomorrow's forecast (icon, high/low)
   - [ ] Hourly forecast for today: icon + temperature per hour
   - [ ] Sun arc: sunrise → sunset, sun at its current position
@@ -85,7 +85,7 @@ Firefox Bookmarks own the pages; the extension owns the layout ([ADR 0001](adr/0
 
 **General**
 - [x] Widget positioning: Grid — one snapping grid shared with Shortcuts and Folders; Widgets take N×M cells (decided)
-- [ ] Widget resizing
+- [ ] Widget resizing: corner handle or Shift+arrow keys in Edit mode, within each type's limits
 - [ ] Widget settings per instance (in Edit mode)
 - [ ] Add/remove widgets
 

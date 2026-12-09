@@ -12,7 +12,7 @@
  * - Shortcut onto a Folder: into it (at `index`, or at the end).
  * - Folder onto a Folder: never nested; treated as a cell drop.
  */
-import type { Cell, Span } from '@/shared/types';
+import type { Cell, Span, WidgetConfig } from '@/shared/types';
 import { arrange, type Arrangement } from './grid';
 import {
   createFolder,
@@ -142,28 +142,126 @@ export function drop(layout: Layout, source: DragSource, target: DropTarget, ctx
 
 export const MIN_INLINE_SPAN: Span = { cols: 2, rows: 2 };
 
+export interface SizeLimits {
+  min: Span;
+  max: Span;
+}
+
+export interface ResizeContext {
+  columns: number;
+  now: number;
+  /** A Widget's size limits (by type); without it, any size from 1×1. */
+  widgetLimits?: (widget: WidgetConfig) => SizeLimits;
+}
+
+const ANY_SIZE: SizeLimits = { min: { cols: 1, rows: 1 }, max: { cols: Infinity, rows: Infinity } };
+
 /**
- * Resize an Inline Folder to `span` (at least 2×2, at most the grid width from where it
- * is shown). Refused if it would overlap anything. Also saves its displayed cell, so it
- * doesn't jump when the window is narrower than when it was placed.
+ * Resize an Inline Folder (at least 2×2) or a Widget (within its type's limits) to
+ * `span`, kept within those limits and the grid width from where it is shown. Refused
+ * if it would overlap anything, or the item can't be resized. Also saves its displayed
+ * cell, so it doesn't jump when the window is narrower than when it was placed.
+ *
+ * In a window too narrow for its smallest width (it's shown narrower than it is), only
+ * its height can change; its saved width is kept.
  */
-export function resizeInlineFolder(layout: Layout, folderId: string, span: Span, ctx: Pick<DropContext, 'columns' | 'now'>): DropResult {
-  const folder = layout.folders.find((f) => f.id === folderId);
-  if (folder?.mode !== 'inline') return REFUSE;
-  const key = `folder:${folderId}`;
+export function resizeGridItem(layout: Layout, key: string, span: Span, ctx: ResizeContext): DropResult {
+  const [kind, ...rest] = key.split(':');
+  const id = rest.join(':');
+  let limits: SizeLimits;
+  if (kind === 'folder') {
+    if (layout.folders.find((f) => f.id === id)?.mode !== 'inline') return REFUSE;
+    limits = { min: MIN_INLINE_SPAN, max: ANY_SIZE.max };
+  } else if (kind === 'widget') {
+    const widget = layout.widgets.find((w) => w.id === id);
+    if (!widget) return REFUSE;
+    limits = ctx.widgetLimits?.(widget) ?? ANY_SIZE;
+  } else {
+    return REFUSE;
+  }
   const arrangement = arrange(gridItems(layout), ctx.columns);
   const cell = arrangement.cells.get(key);
-  if (!cell) return REFUSE;
-  const cols = Math.max(MIN_INLINE_SPAN.cols, Math.min(span.cols, Math.max(1, ctx.columns) - cell.col));
-  const rows = Math.max(MIN_INLINE_SPAN.rows, span.rows);
-  if (cols < MIN_INLINE_SPAN.cols) return REFUSE; // not enough room at this position
-  const next: Span = { cols, rows };
-  if (occupants(arrangement, cell, next, key).length > 0) return REFUSE;
+  const shown = arrangement.spans.get(key);
+  if (!cell || !shown) return REFUSE;
+  const room = Math.max(1, ctx.columns) - cell.col;
+  const rows = Math.min(Math.max(limits.min.rows, span.rows), limits.max.rows);
+  let cols: number;
+  let saveCols: number;
+  if (room < limits.min.cols) {
+    // Too narrow here to change the width: height only.
+    if (span.cols !== shown.cols) return REFUSE;
+    cols = shown.cols;
+    saveCols = savedSpan(layout, key)?.cols ?? cols;
+  } else {
+    cols = Math.min(Math.max(limits.min.cols, span.cols), limits.max.cols, room);
+    saveCols = cols;
+  }
+  if (occupants(arrangement, cell, { cols, rows }, key).length > 0) return REFUSE;
+  const resized = { cell: { ...cell }, span: { cols: saveCols, rows } };
   return {
     ok: true,
-    layout: {
-      ...layout,
-      folders: layout.folders.map((f) => (f.id === folderId ? { ...f, cell: { ...cell }, span: next, updatedAt: ctx.now } : f)),
-    },
+    layout:
+      kind === 'folder'
+        ? { ...layout, folders: layout.folders.map((f) => (f.id === id ? { ...f, ...resized, updatedAt: ctx.now } : f)) }
+        : { ...layout, widgets: layout.widgets.map((w) => (w.id === id ? { ...w, ...resized } : w)) },
   };
 }
+
+function savedSpan(layout: Layout, key: string): Span | undefined {
+  const id = key.slice(key.indexOf(':') + 1);
+  if (key.startsWith('folder:')) return layout.folders.find((f) => f.id === id)?.span;
+  return layout.widgets.find((w) => w.id === id)?.span;
+}
+
+/** Resize an Inline Folder to `span` (see resizeGridItem). */
+export function resizeInlineFolder(layout: Layout, folderId: string, span: Span, ctx: Pick<ResizeContext, 'columns' | 'now'>): DropResult {
+  return resizeGridItem(layout, `folder:${folderId}`, span, ctx);
+}
+
+/** One Shift+arrow step: wider (→), narrower (←), taller (↓) or shorter (↑). */
+export function stepSpan(span: Span, key: string): Span | undefined {
+  switch (key) {
+    case 'ArrowRight':
+      return { cols: span.cols + 1, rows: span.rows };
+    case 'ArrowLeft':
+      return { cols: span.cols - 1, rows: span.rows };
+    case 'ArrowDown':
+      return { cols: span.cols, rows: span.rows + 1 };
+    case 'ArrowUp':
+      return { cols: span.cols, rows: span.rows - 1 };
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * The Clock fitting its cities, by itself: make a Widget `rows` tall and, if it's
+ * narrower than `minCols`, that wide. Refused if that would overlap anything where it's
+ * shown now. Where the window is too narrow to show it `minCols` wide, only the height
+ * changes. Never moves it: not the cell it's shown at (which can be moved just for this
+ * window size), nor a width it's shown narrowed to.
+ */
+export function growWidget(
+  layout: Layout,
+  widgetId: string,
+  size: { rows: number; minCols?: number },
+  ctx: Pick<DropContext, 'columns'>,
+): DropResult {
+  const key = `widget:${widgetId}`;
+  const widget = layout.widgets.find((w) => w.id === widgetId);
+  const arrangement = arrange(gridItems(layout), ctx.columns);
+  const cell = arrangement.cells.get(key);
+  const shown = arrangement.spans.get(key);
+  if (!widget || !cell || !shown) return REFUSE;
+  const rows = Math.max(1, Math.round(size.rows));
+  const minCols = size.minCols ?? 0;
+  const widen = widget.span.cols < minCols && Math.max(1, ctx.columns) - cell.col >= minCols;
+  const cols = widen ? minCols : widget.span.cols;
+  if (cols === widget.span.cols && rows === widget.span.rows) return { ok: true, layout }; // nothing to do
+  if (occupants(arrangement, cell, { cols: widen ? cols : shown.cols, rows }, key).length > 0) return REFUSE;
+  return {
+    ok: true,
+    layout: { ...layout, widgets: layout.widgets.map((w) => (w.id === widgetId ? { ...w, span: { cols, rows } } : w)) },
+  };
+}
+

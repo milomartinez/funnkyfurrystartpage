@@ -58,7 +58,7 @@ const label = computed(() => tCount('folderLabelOne', 'folderLabelOther', ids.va
         :data-item-key="`folder:${folder.id}`"
         :title="t('dragToMove')"
         :aria-label="t('moveFolderLabel', folder.name)"
-        :aria-description="t('kbItemHint')"
+        :aria-description="t('kbResizableHint')"
         @keydown="isSettingsKey($event) && openSettings($event)"
         @contextmenu="openSettings"
       >

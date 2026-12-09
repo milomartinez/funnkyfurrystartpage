@@ -20,10 +20,12 @@
  * A drag that starts inside `[data-drag-overlay]` (the Folder overlay) only targets
  * the overlay's cards; leaving the overlay closes it and the drag goes on over the grid.
  *
- * Resizing an Inline Folder (`pressResize`, from its corner handle) works the same way:
- * the span reaches from the Folder's top-left cell to the cell under the pointer, the
- * grid previews it, and release commits it. A size the rules refuse (overlap, too small,
- * too wide) keeps the last size that worked, so the Folder stops growing at obstacles.
+ * Resizing an Inline Folder or a Widget (`pressResize`, from its corner handle) works
+ * the same way: the span reaches from the item's top-left cell to the cell under the
+ * pointer, kept within the item's limits (Inline Folders at least 2×2, Widgets by type),
+ * the grid previews it, and release commits it. A size the rules refuse (overlap, too
+ * wide) keeps the last size that worked, so the item stops growing at obstacles. With
+ * the keyboard, Shift+arrow keys resize the focused item a cell at a time (`keyResize`).
  *
  * Touch: a finger must rest on an item for TOUCH_HOLD_MS before it lifts (moving sooner
  * is a scroll). Once lifted, `onTouchMove` (bound non-passive on the grid, the overlay
@@ -42,14 +44,15 @@
  * (`chooseMerge`). Each step is announced through `announcement` (an aria-live region),
  * and focus goes back to the moved item.
  *
- * Done: grid moves and swaps, merge, into/out of/within Folders, Inline Folder resize,
+ * Done: grid moves and swaps, merge, into/out of/within Folders, resizing (Inline
+ * Folders and Widgets, pointer and keyboard),
  * dragging from the docked picker, touch, long-press, auto-scroll, keyboard.
  *
  * `useDrag` (./useDrag.ts) wires the page's one instance to the store and UI state.
  */
 import { computed, nextTick, ref, shallowRef, watch, type Ref } from 'vue';
 
-import { drop, resizeInlineFolder, sourceKey, type DragSource, type DropTarget } from '@/core/drag';
+import { drop, resizeGridItem, sourceKey, stepSpan, type DragSource, type DropTarget } from '@/core/drag';
 import {
   autoScrollSpeed,
   cellAt,
@@ -73,6 +76,7 @@ import {
 } from '@/core/drag-target';
 import type { Layout } from '@/core/layout';
 import type { Cell, Span } from '@/shared/types';
+import { widgetLimits } from '@/widgets/catalog';
 
 /** Messages the keyboard drag announces (keys of _locales/en/messages.json). */
 export type DragMessage =
@@ -84,7 +88,9 @@ export type DragMessage =
   | 'kbPosition'
   | 'kbDropped'
   | 'kbNotMoved'
-  | 'kbCancelled';
+  | 'kbCancelled'
+  | 'kbResized'
+  | 'kbResizeLimit';
 
 export type MergeChoice = 'swap' | 'folder' | null;
 
@@ -95,8 +101,8 @@ export interface DragDeps {
   editMode: Ref<boolean>;
   /** Commit a drop; the store re-checks it. */
   commit: (source: DragSource, target: DropTarget) => unknown;
-  /** Commit an Inline Folder resize; the store re-checks it. */
-  commitResize?: (folderId: string, span: Span) => unknown;
+  /** Commit a resize of an Inline Folder or Widget (by item key); the store re-checks it. */
+  commitResize?: (key: string, span: Span) => unknown;
   /** Close the Folder overlay (the drag left it). */
   leaveOverlay?: () => void;
   /** Name of a grid item or Shortcut by key (`shortcut:<id>`, `folder:<id>`), for announcements. */
@@ -145,14 +151,15 @@ interface Press {
 }
 
 interface Sizing {
-  folderId: string;
+  /** The item being resized: `folder:<id>` (Inline) or `widget:<id>`. */
+  key: string;
   /** Displayed top-left cell and span when the handle was pressed. */
   cell: Cell;
   span: Span;
   startX: number;
   startY: number;
   pointerId: number;
-  /** The last span the rules accepted (what release commits). */
+  /** The last size asked for that the rules accepted (what release commits; the store re-checks it). */
   accepted: Span | null;
 }
 
@@ -375,17 +382,25 @@ export function createDrag(deps: DragDeps) {
     aim(x, y);
   }
 
+  /** An Inline Folder's or Widget's saved span in `layout`. */
+  function spanIn(layout: Layout, key: string): Span | undefined {
+    const id = key.slice(key.indexOf(':') + 1);
+    if (key.startsWith('folder:')) return layout.folders.find((f) => f.id === id)?.span;
+    if (key.startsWith('widget:')) return layout.widgets.find((w) => w.id === id)?.span;
+    return undefined;
+  }
+
   function resizeTo(s: Sizing, x: number, y: number) {
     const geo = geometry();
     if (!geo) return;
     const span = resizeSpan(s.cell, cellAt(geo, x, y));
     if (!setKey(`span:${span.cols}x${span.rows}`)) return;
-    const result = resizeInlineFolder(deps.layout(), s.folderId, span, { columns: deps.columns(), now: 0 });
+    const result = resizeGridItem(deps.layout(), s.key, span, { columns: deps.columns(), now: 0, widgetLimits });
     if (!result.ok) return; // keep the last size that worked
-    const folder = result.layout.folders.find((f) => f.id === s.folderId);
-    const next = folder?.span ?? span;
-    const unchanged = next.cols === s.span.cols && next.rows === s.span.rows;
-    s.accepted = unchanged ? null : next;
+    const next = spanIn(result.layout, s.key) ?? span;
+    const before = spanIn(deps.layout(), s.key);
+    const unchanged = next.cols === before?.cols && next.rows === before.rows;
+    s.accepted = unchanged ? null : span;
     preview.value = unchanged ? null : result.layout;
   }
 
@@ -424,7 +439,7 @@ export function createDrag(deps: DragDeps) {
     if (s && e.pointerId === s.pointerId) {
       if (!resizing.value) {
         if (!movedPastThreshold(e.clientX - s.startX, e.clientY - s.startY)) return;
-        resizing.value = s.folderId;
+        resizing.value = s.key;
         doc.documentElement.classList.add('resize-active');
       }
       e.preventDefault();
@@ -479,7 +494,7 @@ export function createDrag(deps: DragDeps) {
   function onUp(e: PointerEvent) {
     const s = sizing;
     if (s && e.pointerId === s.pointerId) {
-      if (resizing.value && s.accepted) deps.commitResize?.(s.folderId, s.accepted);
+      if (resizing.value && s.accepted) deps.commitResize?.(s.key, s.accepted);
       if (resizing.value) swallowNextClick();
       return end();
     }
@@ -785,10 +800,34 @@ export function createDrag(deps: DragDeps) {
     onTouchMove,
 
     /** pointerdown on an Inline Folder's resize handle; `cell`/`span` as displayed now. */
-    pressResize(e: PressEvent, folderId: string, cell: Cell, span: Span) {
+    /** pointerdown on the corner handle of an Inline Folder or Widget (`key`), shown at `cell`/`span`. */
+    pressResize(e: PressEvent, key: string, cell: Cell, span: Span) {
       if (!deps.editMode.value || e.button !== 0 || !e.isPrimary || press || sizing || !geometry()) return;
-      sizing = { folderId, cell, span, startX: e.clientX, startY: e.clientY, pointerId: e.pointerId, accepted: null };
+      sizing = { key, cell, span, startX: e.clientX, startY: e.clientY, pointerId: e.pointerId, accepted: null };
       listen(true);
+    },
+
+    /**
+     * Shift+arrow on a focused Inline Folder or Widget in Edit mode: one cell wider (→),
+     * narrower (←), taller (↓) or shorter (↑), committed at once and announced. `span`
+     * is its displayed size. Returns whether the key was handled.
+     */
+    keyResize(e: KeyboardEvent, key: string, span: Span): boolean {
+      if (!deps.editMode.value || press || sizing || kb || source.value) return false;
+      if (!e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return false;
+      const next = stepSpan(span, e.key);
+      if (!next) return false;
+      e.preventDefault();
+      const result = resizeGridItem(deps.layout(), key, next, { columns: deps.columns(), now: 0, widgetLimits });
+      const got = result.ok ? spanIn(result.layout, key) : undefined;
+      const before = spanIn(deps.layout(), key);
+      if (!got || (got.cols === before?.cols && got.rows === before.rows)) {
+        say('kbResizeLimit', [name(key)]);
+        return true;
+      }
+      deps.commitResize?.(key, next); // the request: the store re-checks it the same way
+      say('kbResized', [name(key), got.cols, got.rows]);
+      return true;
     },
 
     cancel: end,

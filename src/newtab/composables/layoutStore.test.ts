@@ -236,9 +236,9 @@ describe('layout store', () => {
     const id = await store.createFolder('Work', { row: 0, col: 0 }, 'inline');
     // The new Folder is 4×2; a sits below its right edge.
     await store.placeBookmark('a', { kind: 'page', cell: { row: 2, col: 3 } });
-    expect((await store.applyResize(id, { cols: 3, rows: 3 }, 4)).ok).toBe(true);
+    expect((await store.applyResize(`folder:${id}`, { cols: 3, rows: 3 }, 4)).ok).toBe(true);
     expect(savedSettings(mem).folders[0]?.span).toEqual({ cols: 3, rows: 3 });
-    expect((await store.applyResize(id, { cols: 4, rows: 3 }, 4)).ok).toBe(false);
+    expect((await store.applyResize(`folder:${id}`, { cols: 4, rows: 3 }, 4)).ok).toBe(false);
     expect(savedSettings(mem).folders[0]?.span).toEqual({ cols: 3, rows: 3 });
   });
 
