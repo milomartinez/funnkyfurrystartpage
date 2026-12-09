@@ -90,12 +90,12 @@ Firefox Bookmarks own the pages; the extension owns the layout ([ADR 0001](adr/0
 - [ ] Add/remove widgets
 
 ### 2.3 Customization
-- [ ] Theme: System (default, follows `prefers-color-scheme`) / Light / Dark; all colors are CSS variables, including the palette. Firefox browser-theme colors are not followed (they could make the palette unreadable)
+- [ ] Theme: System (default, follows `prefers-color-scheme`) / Light / Dark / Terminal (retro green screen: monospace, glow, scan lines); chosen in ⚙ Settings. Each theme is a JSON file in `src/themes/` with a value for every token (colors including the palette, font, corners, effects), applied as CSS variables. The last one used is remembered on the device so the page draws in it at once. Firefox browser-theme colors are not followed (they could make the palette unreadable)
 - [ ] Background: solid color / gradient (presets) / uploaded image (stored locally in IndexedDB), with an optional dim/blur slider; no remote image URLs
 - [ ] ~~Layout density~~ — dropped: cells already adapt to window width
 - [ ] ~~Custom CSS injection~~ — dropped for now (support burden, AMO review)
-- [ ] Export: JSON with Folders, Widgets, theme/background choice, and each Shortcut's bookmark id **plus URL and title**; background images excluded unless a checkbox is ticked
-- [ ] Import: match Shortcuts to this device's Bookmarks **by URL**; unmatched URLs → "Create them in the Start Page bookmark folder" or "Skip"; import replaces the layout after a confirmation and an automatic backup export
+- [ ] Export: JSON with Folders, Widgets, theme/background choice, and each Shortcut's bookmark id **plus URL and title**; background images excluded unless a checkbox is ticked (no image backgrounds yet, so no checkbox yet). In ⚙ Settings; downloaded without the `downloads` permission
+- [ ] Import: match Shortcuts to this device's Bookmarks **by URL** (a trailing "/" ignored; each Bookmark used once); unmatched URLs → "Create them in the Start Page bookmark folder" or "Skip"; import replaces the layout and theme after a confirmation and an automatic backup export; files that aren't layouts, or are from a newer version, are refused with nothing changed
 - [ ] No automatic layout sync (`storage.sync`) for now; URL matching makes it addable later
 
 ### 2.4 UI/UX
@@ -231,7 +231,7 @@ type BackgroundConfig =
   | { kind: 'image'; imageId: string; dim: number; blur: number }; // Image bytes in IndexedDB
 
 interface UserSettings {
-  theme: 'system' | 'light' | 'dark';  // Default 'system'
+  theme: 'system' | 'light' | 'dark' | 'terminal';  // Default 'system'
   background: BackgroundConfig;
   startPageBookmarkFolderId?: string; // Created on first "New page"
   shortcuts: Shortcut[];
@@ -245,10 +245,12 @@ interface UserSettings {
 ### 4.6 Export File
 ```typescript
 interface LayoutExport {
-  version: number;
-  settings: Omit<UserSettings, 'shortcuts'>;
+  format: 'start-page-layout';  // Files without it are refused
+  version: number;              // 1; files from a newer version are refused
+  exportedAt: string;           // ISO date and time
+  settings: Pick<UserSettings, 'theme' | 'background' | 'folders' | 'widgets'>; // Not the device's bookmark folder id or first-run flag
   shortcuts: (Shortcut & { url: string; title: string })[]; // URL used to match on import
-  backgroundImage?: string; // Data URI, only if the user ticked "include images"
+  backgroundImage?: string; // Data URI, only if the user ticked "include images" (not yet: no image backgrounds)
 }
 ```
 

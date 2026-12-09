@@ -260,4 +260,72 @@ describe('layout store', () => {
     expect(store.layout.value.shortcuts).toEqual([{ bookmarkId: 'a', cell: { row: 0, col: 0 } }]);
     expect(store.layout.value.folders).toEqual([]);
   });
+
+  describe('export and import', () => {
+    const exported = () =>
+      stored({
+        theme: 'dark',
+        shortcuts: [{ bookmarkId: 'a', cell: { row: 0, col: 0 } }, { bookmarkId: 'b' }, { bookmarkId: 'c' }],
+        folders: [{ id: 'F', name: 'Mail', mode: 'popup', cell: { row: 0, col: 1 }, shortcutIds: ['b', 'c'], createdAt: 1, updatedAt: 1 }],
+        firstRunDone: true,
+      });
+
+    it('round-trips: export, then import on a device with other Bookmark ids', async () => {
+      const { store: from } = await setup(exported());
+      const file = from.exportLayout();
+      expect(file.shortcuts.map((s) => s.url)).toEqual(['https://github.com/', 'https://mail.google.com/', 'https://docs.example.com/']);
+
+      // Another device: same pages, other ids, one missing, and nothing placed yet.
+      const other = createMemoryAdapter({
+        tree: [
+          {
+            id: 'root',
+            title: '',
+            type: 'folder',
+            children: [
+              {
+                id: 'menu',
+                title: 'Bookmarks Menu',
+                type: 'folder',
+                children: [
+                  { id: 'gh', title: 'GitHub', url: 'https://github.com', type: 'bookmark' },
+                  { id: 'gm', title: 'Gmail', url: 'https://mail.google.com/', type: 'bookmark' },
+                ],
+              },
+              { id: 'other', title: 'Other Bookmarks', type: 'folder', children: [] },
+            ],
+          },
+        ],
+        stored: stored({ firstRunDone: true }),
+        defaultFolderId: 'other',
+      });
+      const to = createLayoutStore(other, { startPageFolderTitle: 'Start Page', newFolderName: 'New Folder', debounceMs: 0 });
+      await to.init();
+      const plan = to.planImport(file);
+      expect(plan.matches.size).toBe(2);
+      expect(plan.missing.map((s) => s.title)).toEqual(['Docs']);
+
+      expect(await to.importLayout(file, 'create')).toBe(1);
+      await tick();
+      const created = to.bookmarks.value.find((b) => b.url === 'https://docs.example.com/');
+      expect(created?.path).toEqual(['Other Bookmarks', 'Start Page']);
+      expect(to.settings.value.theme).toBe('dark');
+      expect(to.layout.value.shortcuts.map((s) => s.bookmarkId)).toEqual(['gh', 'gm', created?.id]);
+      expect(to.layout.value.folders[0]?.shortcutIds).toEqual(['gm', created?.id]);
+      expect(to.settings.value.firstRunDone).toBe(true);
+    });
+
+    it('skips Shortcuts with no Bookmark here when asked, creating nothing', async () => {
+      const { store: from } = await setup(exported());
+      const file = from.exportLayout();
+      file.shortcuts[2] = { ...file.shortcuts[2]!, url: 'https://nowhere.example/' };
+      const { mem, store } = await setup(stored({ firstRunDone: true }));
+      const before = JSON.stringify(mem.snapshot().tree);
+      expect(await store.importLayout(file, 'skip')).toBe(0);
+      expect(JSON.stringify(mem.snapshot().tree)).toBe(before);
+      expect(store.layout.value.shortcuts.map((s) => s.bookmarkId)).toEqual(['a', 'b']);
+      expect(store.layout.value.folders[0]?.shortcutIds).toEqual(['b']);
+      expect(savedSettings(mem).shortcuts.map((s) => s.bookmarkId)).toEqual(['a', 'b']);
+    });
+  });
 });

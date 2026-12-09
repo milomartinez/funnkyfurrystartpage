@@ -94,7 +94,7 @@ export function readStoredState(raw: unknown): UserSettings {
   const s = isObj(raw) && isObj(raw.settings) ? raw.settings : undefined;
   if (!s) return defaults;
   const result: UserSettings = {
-    theme: s.theme === 'light' || s.theme === 'dark' || s.theme === 'system' ? s.theme : defaults.theme,
+    theme: s.theme === 'light' || s.theme === 'dark' || s.theme === 'terminal' || s.theme === 'system' ? s.theme : defaults.theme,
     background: background(s.background) ?? defaults.background,
     shortcuts: list(s.shortcuts, shortcut),
     folders: list(s.folders, folder),

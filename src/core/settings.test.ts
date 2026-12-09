@@ -24,6 +24,12 @@ describe('readStoredState', () => {
     expect(readStoredState(toStoredState(s))).toEqual(s);
   });
 
+  it('reads every theme setting', () => {
+    for (const theme of ['system', 'light', 'dark', 'terminal']) {
+      expect(readStoredState({ settings: { theme } }).theme).toBe(theme);
+    }
+  });
+
   it('drops malformed items one by one', () => {
     const got = readStoredState({
       settings: {

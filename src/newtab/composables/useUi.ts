@@ -29,6 +29,8 @@ export interface MergeChoiceRequest {
 const mergeChoice = shallowRef<MergeChoiceRequest | null>(null);
 /** The "Add Widget" dialog (Edit mode). */
 const addWidgetOpen = ref(false);
+/** The ⚙ Settings dialog (theme; later background, export/import). */
+const pageSettingsOpen = ref(false);
 /** Text for the page's aria-live status region (see `announce`). */
 const status = ref('');
 
@@ -46,6 +48,7 @@ export function useUi() {
     settings,
     mergeChoice,
     addWidgetOpen,
+    pageSettingsOpen,
     status,
     /** Tell screen readers something happened (the same text twice is still read twice). */
     announce(text: string) {
@@ -71,7 +74,8 @@ export function useUi() {
         openFolderId.value !== null ||
         settings.value !== null ||
         mergeChoice.value !== null ||
-        addWidgetOpen.value
+        addWidgetOpen.value ||
+        pageSettingsOpen.value
       );
     },
   };

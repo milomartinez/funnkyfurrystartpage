@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue';
+import { onBeforeUnmount, onMounted, watch } from 'vue';
+
+import { useThemeSetting } from '@/themes/themes';
 
 import BookmarkPicker from './components/BookmarkPicker.vue';
 import DockedPicker from './components/DockedPicker.vue';
@@ -8,6 +10,7 @@ import FolderSettings from './components/FolderSettings.vue';
 import MergeChoiceDialog from './components/MergeChoiceDialog.vue';
 import AddWidgetDialog from './components/AddWidgetDialog.vue';
 import WidgetSettings from './components/WidgetSettings.vue';
+import PageSettings from './components/PageSettings.vue';
 import ShortcutSettings from './components/ShortcutSettings.vue';
 import StartGrid from './components/StartGrid.vue';
 import TopBar from './components/TopBar.vue';
@@ -19,6 +22,15 @@ import { t } from './i18n';
 const store = useLayout();
 const ui = useUi();
 const drag = useDrag();
+
+// The saved theme, once settings have loaded (main.ts already showed the last one used here).
+watch(
+  () => [store.ready.value, store.settings.value.theme] as const,
+  ([ready, theme]) => {
+    if (ready) useThemeSetting(theme);
+  },
+  { immediate: true },
+);
 
 /** Alt+E (fallback Alt+Shift+E) toggles Edit mode; Esc leaves it when no dialog is open. */
 function onKeydown(e: KeyboardEvent) {
@@ -69,6 +81,7 @@ onBeforeUnmount(() => {
       @close="ui.settings.value = null"
     />
     <AddWidgetDialog v-if="ui.addWidgetOpen.value" @close="ui.addWidgetOpen.value = false" />
+    <PageSettings v-if="ui.pageSettingsOpen.value" @close="ui.pageSettingsOpen.value = false" />
     <MergeChoiceDialog v-if="ui.mergeChoice.value" :request="ui.mergeChoice.value" />
     <p class="visually-hidden" role="status" aria-live="polite">{{ drag.announcement.value }}</p>
     <p class="visually-hidden page-status" role="status" aria-live="polite">{{ ui.status.value }}</p>

@@ -191,6 +191,11 @@ const sunDot = computed(() => {
   font-size: 30px;
   line-height: 1;
 }
+.icon,
+.h-icon,
+.set-city > span {
+  filter: var(--icon-filter);
+}
 .now {
   display: grid;
   flex: 1;
@@ -228,7 +233,7 @@ const sunDot = computed(() => {
   stroke-width: 2;
 }
 .dot {
-  fill: #f5b301;
+  fill: var(--sun);
 }
 .dot.down {
   fill: var(--text-muted);

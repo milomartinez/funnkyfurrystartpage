@@ -61,7 +61,8 @@ export type BackgroundConfig =
   /** Image bytes live in IndexedDB under `imageId`. */
   | { kind: 'image'; imageId: string; dim: number; blur: number };
 
-export type ThemeSetting = 'system' | 'light' | 'dark';
+/** System follows the OS's light/dark. Each other value is a theme in src/themes/<id>.json. */
+export type ThemeSetting = 'system' | 'light' | 'dark' | 'terminal';
 
 export interface UserSettings {
   /** Default 'system'. */
@@ -75,11 +76,22 @@ export interface UserSettings {
   firstRunDone: boolean;
 }
 
+/** A Shortcut in an export file: its Bookmark's URL (to match on import) and title (to recreate it). */
+export interface ExportedShortcut extends Shortcut {
+  url: string;
+  title: string;
+}
+
+/** The export file (spec §4.6); see core/transfer.ts. */
 export interface LayoutExport {
+  format: 'start-page-layout';
   version: number;
-  settings: Omit<UserSettings, 'shortcuts'>;
-  /** URL is used to match Shortcuts to Bookmarks on import. */
-  shortcuts: (Shortcut & { url: string; title: string })[];
-  /** Data URI, only if the user ticked "include images". */
+  /** ISO date and time. */
+  exportedAt: string;
+  /** What moves between devices: not this device's Bookmark folder id or first-run flag. */
+  settings: Pick<UserSettings, 'theme' | 'background' | 'folders' | 'widgets'>;
+  /** Bookmark ids are this device's; on import Shortcuts are matched by URL. */
+  shortcuts: ExportedShortcut[];
+  /** Data URI, only if the user ticked "include images" (backgrounds: not yet). */
   backgroundImage?: string;
 }

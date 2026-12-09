@@ -25,7 +25,8 @@ const color = computed(() => PALETTE[tileColorIndex(props.url, PALETTE.length)])
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  color: #fff;
+  color: var(--on-strong);
+  text-shadow: none;
   font-weight: 600;
   font-size: 18px;
   user-select: none;

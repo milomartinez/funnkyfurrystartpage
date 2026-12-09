@@ -5,3 +5,5 @@ web-ext-artifacts/
 .idea/workspace.xml
 .idea/shelf/
 dev-profile/
+# addons.mozilla.org API keys for npm run install-firefox: never commit
+.amo-keys.env

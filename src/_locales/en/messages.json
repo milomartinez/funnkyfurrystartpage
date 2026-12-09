@@ -910,5 +910,191 @@
         "example": "Weather"
       }
     }
+  },
+  "pageSettingsButton": {
+    "message": "Settings",
+    "description": "The ⚙ button that opens the start page's settings."
+  },
+  "pageSettingsTitle": {
+    "message": "Settings",
+    "description": "Title of the start page's settings dialog."
+  },
+  "themeLabel": {
+    "message": "Theme",
+    "description": "Settings: the theme choice."
+  },
+  "theme_system": {
+    "message": "System (light or dark, like your computer)",
+    "description": "Theme option that follows the operating system's light/dark setting."
+  },
+  "theme_light": {
+    "message": "Light",
+    "description": "Theme option."
+  },
+  "theme_dark": {
+    "message": "Dark",
+    "description": "Theme option."
+  },
+  "theme_terminal": {
+    "message": "Terminal (retro green screen)",
+    "description": "Theme option: green text on black, like an old computer terminal."
+  },
+  "layoutHeading": {
+    "message": "Layout",
+    "description": "Settings section: export and import."
+  },
+  "layoutHint": {
+    "message": "Save your start page to a file, to keep a backup or move it to another computer. Shortcuts are matched to your Bookmarks there by web address.",
+    "description": "Explains export/import."
+  },
+  "exportButton": {
+    "message": "Export layout",
+    "description": "Downloads the layout as a JSON file."
+  },
+  "exportDone": {
+    "message": "Layout exported.",
+    "description": "Announced after exporting."
+  },
+  "importButton": {
+    "message": "Import layout…",
+    "description": "Opens a file picker to import a layout file."
+  },
+  "importNotLayout": {
+    "message": "That file isn't a Start Page layout.",
+    "description": "The chosen file isn't an export file (or isn't JSON)."
+  },
+  "importNewer": {
+    "message": "That layout was made by a newer version of Start Page. Update the extension, then try again.",
+    "description": "The export file's version is newer than this extension understands."
+  },
+  "importFailed": {
+    "message": "The layout couldn't be imported. Nothing was changed.",
+    "description": "Something failed while importing."
+  },
+  "importConfirmLabel": {
+    "message": "Import this layout?",
+    "description": "Accessible name of the import confirmation."
+  },
+  "importReplaces": {
+    "message": "This replaces your current layout and theme.",
+    "description": "Import confirmation: warning."
+  },
+  "importItems": {
+    "message": "Shortcuts: $SHORTCUTS$ · Folders: $FOLDERS$ · Widgets: $WIDGETS$",
+    "description": "Import confirmation: what the file has.",
+    "placeholders": {
+      "shortcuts": {
+        "content": "$1",
+        "example": "20"
+      },
+      "folders": {
+        "content": "$2",
+        "example": "3"
+      },
+      "widgets": {
+        "content": "$3",
+        "example": "3"
+      }
+    }
+  },
+  "importFound": {
+    "message": "$FOUND$ of $TOTAL$ Shortcuts are in your Bookmarks here.",
+    "description": "Import confirmation: how many Shortcuts matched a Bookmark by web address.",
+    "placeholders": {
+      "found": {
+        "content": "$1",
+        "example": "18"
+      },
+      "total": {
+        "content": "$2",
+        "example": "20"
+      }
+    }
+  },
+  "importMissingOne": {
+    "message": "1 Shortcut isn't in your Bookmarks here:",
+    "description": "Import confirmation: one Shortcut has no Bookmark with its web address."
+  },
+  "importMissingOther": {
+    "message": "$COUNT$ Shortcuts aren't in your Bookmarks here:",
+    "description": "Import confirmation: several Shortcuts have no Bookmark with their web address.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "importAndMore": {
+    "message": "and $COUNT$ more",
+    "description": "After the first few missing Shortcuts.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "importCreate": {
+    "message": "Create them in the \"Start Page\" bookmark folder",
+    "description": "Import: create Bookmarks for the missing Shortcuts."
+  },
+  "importSkip": {
+    "message": "Skip them",
+    "description": "Import: leave the missing Shortcuts out."
+  },
+  "importBackupNote": {
+    "message": "A backup of your current layout is downloaded first.",
+    "description": "Import confirmation: note about the automatic backup."
+  },
+  "importConfirm": {
+    "message": "Replace my layout",
+    "description": "Button that imports the layout."
+  },
+  "importDone": {
+    "message": "Layout imported.",
+    "description": "Announced after importing."
+  },
+  "importDoneCreatedOne": {
+    "message": "Layout imported. 1 Bookmark was created.",
+    "description": "Announced after importing, when one Bookmark was created."
+  },
+  "importDoneCreatedOther": {
+    "message": "Layout imported. $COUNT$ Bookmarks were created.",
+    "description": "Announced after importing, when Bookmarks were created.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "homePageHeading": {
+    "message": "Use as home page",
+    "description": "Settings section: how to make the start page Firefox's home page."
+  },
+  "homePageHint": {
+    "message": "New tabs already open this page. To also see it when Firefox starts and with the Home button, set this address as your home page.",
+    "description": "Explains the home page setting."
+  },
+  "homePageUrlLabel": {
+    "message": "Start page address",
+    "description": "Accessible name of the read-only address box."
+  },
+  "copyButton": {
+    "message": "Copy",
+    "description": "Copies the address."
+  },
+  "copiedButton": {
+    "message": "Copied",
+    "description": "Shown on the Copy button after copying."
+  },
+  "homePageStep1": {
+    "message": "Open Firefox Settings → Home.",
+    "description": "Home page instructions, step 1."
+  },
+  "homePageStep2": {
+    "message": "Under \"Homepage and new windows\", choose \"Custom URLs…\" and paste the address.",
+    "description": "Home page instructions, step 2."
   }
 }

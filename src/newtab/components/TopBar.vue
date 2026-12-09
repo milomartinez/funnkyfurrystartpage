@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Corner controls: "+" (always), Edit/Done, and New Folder / Add Widget in Edit mode. */
+/** Corner controls: "+" and ⚙ Settings (always), Edit/Done, and New Folder / Add Widget in Edit mode. */
 import { useLayout } from '../composables/useLayout';
 import { useUi } from '../composables/useUi';
 import { t } from '../i18n';
@@ -40,6 +40,15 @@ async function newFolder() {
       @click="ui.openPicker({ kind: 'page' })"
     >
       +
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon"
+      :aria-label="t('pageSettingsButton')"
+      :title="t('pageSettingsButton')"
+      @click="ui.pageSettingsOpen.value = true"
+    >
+      <span aria-hidden="true">⚙</span>
     </button>
   </nav>
 </template>

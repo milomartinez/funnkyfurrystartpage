@@ -15,7 +15,8 @@
     "lint": "web-ext lint --source-dir dist",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
-    "package": "npm run build && web-ext build --source-dir dist --overwrite-dest"
+    "package": "npm run build && web-ext build --source-dir dist --overwrite-dest",
+    "install-firefox": "node scripts/install.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

@@ -1,7 +1,6 @@
 /*
- * Theme tokens. Every color on the start page comes from these variables,
- * so System / Light / Dark (spec §2.3) is just a matter of which set applies.
- * System follows prefers-color-scheme; [data-theme] forces light or dark.
+ * Sizes and spacing. Colors, fonts, corners and effects come from the theme
+ * (src/themes/<id>.json), set as CSS variables on :root by src/themes/themes.ts.
  */
 :root {
   --cell-width: 200px;
@@ -13,96 +12,8 @@
   --space-3: 12px;
   --space-4: 16px;
   --space-6: 32px;
-  --radius-card: 12px;
-  --radius-small: 8px;
-  --font-ui: system-ui, sans-serif;
   --font-size: 14px;
   --font-size-small: 12px;
-
-  --bg: #f4f4f6;
-  --surface: #ffffff;
-  --surface-hover: #f0f0f4;
-  --surface-raised: #ffffff;
-  --text: #1c1c21;
-  --text-muted: #5b5b66;
-  --border: #e2e2e8;
-  --focus: #0060df;
-  --accent: #0060df;
-  --accent-text: #ffffff;
-  --danger: #c50042;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06), 0 1px 1px rgb(0 0 0 / 0.04);
-  --shadow-overlay: 0 12px 40px rgb(0 0 0 / 0.22);
-  --backdrop: rgb(20 20 28 / 0.35);
-
-  /* Palette: tint for card/Folder backgrounds, strong for letter tiles (white text). */
-  --pal-red: #fde8e7;
-  --pal-orange: #feeedd;
-  --pal-yellow: #fbf3d0;
-  --pal-green: #e3f4e5;
-  --pal-teal: #dcf2ef;
-  --pal-blue: #e3edfd;
-  --pal-purple: #efe6fb;
-  --pal-pink: #fbe5ee;
-  --pal-red-strong: #c5221f;
-  --pal-orange-strong: #b85000;
-  --pal-yellow-strong: #8a6a00;
-  --pal-green-strong: #1e7d32;
-  --pal-teal-strong: #00756a;
-  --pal-blue-strong: #1a5fd0;
-  --pal-purple-strong: #7b3fc4;
-  --pal-pink-strong: #b4306a;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #1c1b22;
-    --surface: #2b2a33;
-    --surface-hover: #35343e;
-    --surface-raised: #33323c;
-    --text: #fbfbfe;
-    --text-muted: #b0b0bb;
-    --border: #3f3e4a;
-    --focus: #00ddff;
-    --accent: #00ddff;
-    --accent-text: #15141a;
-    --danger: #ff848b;
-    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
-    --shadow-overlay: 0 12px 40px rgb(0 0 0 / 0.5);
-    --backdrop: rgb(0 0 0 / 0.55);
-    --pal-red: #4a2523;
-    --pal-orange: #4a3220;
-    --pal-yellow: #433d1e;
-    --pal-green: #213d27;
-    --pal-teal: #1c3c38;
-    --pal-blue: #20304d;
-    --pal-purple: #352a4d;
-    --pal-pink: #47263a;
-  }
-}
-
-:root[data-theme='dark'] {
-  --bg: #1c1b22;
-  --surface: #2b2a33;
-  --surface-hover: #35343e;
-  --surface-raised: #33323c;
-  --text: #fbfbfe;
-  --text-muted: #b0b0bb;
-  --border: #3f3e4a;
-  --focus: #00ddff;
-  --accent: #00ddff;
-  --accent-text: #15141a;
-  --danger: #ff848b;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-overlay: 0 12px 40px rgb(0 0 0 / 0.5);
-  --backdrop: rgb(0 0 0 / 0.55);
-  --pal-red: #4a2523;
-  --pal-orange: #4a3220;
-  --pal-yellow: #433d1e;
-  --pal-green: #213d27;
-  --pal-teal: #1c3c38;
-  --pal-blue: #20304d;
-  --pal-purple: #352a4d;
-  --pal-pink: #47263a;
 }
 
 html,
@@ -112,6 +23,23 @@ body {
   color: var(--text);
   font-family: var(--font-ui);
   font-size: var(--font-size);
+  text-shadow: var(--text-glow);
+}
+/* Theme effect over the whole page (e.g. Terminal's scan lines); never catches clicks. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background-image: var(--scanlines);
+  pointer-events: none;
+}
+dialog::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--scanlines);
+  pointer-events: none;
 }
 
 :focus-visible {

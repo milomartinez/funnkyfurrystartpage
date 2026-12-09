@@ -1,7 +1,7 @@
 /**
  * The preset palette for Folders, Shortcuts and letter tiles (spec §2.1, Question 12).
- * Colors themselves live in theme.css as --pal-<id> (tint) and --pal-<id>-strong
- * (letter tiles), each with light and dark values.
+ * Colors themselves are in each theme (src/themes/<id>.json) as pal-<id> (tint) and
+ * pal-<id>-strong (letter tiles), used as the CSS variables --pal-<id>(-strong).
  */
 import type { MessageKey } from '@/browser';
 

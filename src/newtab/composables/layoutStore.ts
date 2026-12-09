@@ -15,7 +15,8 @@ import { firstEmptyCell } from '@/core/grid';
 import * as rules from '@/core/layout';
 import { reconcile } from '@/core/reconcile';
 import { defaultSettings, readStoredState, toStoredState } from '@/core/settings';
-import type { Cell, FolderMode, PaletteColor, Span, UserSettings } from '@/shared/types';
+import * as transfer from '@/core/transfer';
+import type { Cell, FolderMode, LayoutExport, PaletteColor, Span, ThemeSetting, UserSettings } from '@/shared/types';
 
 export interface LayoutStoreOptions {
   /** Title of the Start Page bookmark folder, localized. */
@@ -218,6 +219,42 @@ export function createLayoutStore(adapter: BrowserAdapter, options: LayoutStoreO
       const result = growWidget(layout.value, id, size, { columns });
       if (result.ok && result.layout !== layout.value) await commit(result.layout);
       return result.ok;
+    },
+
+    setTheme(theme: ThemeSetting) {
+      return commit({ theme });
+    },
+
+    /** The layout as an export file (spec §4.6). */
+    exportLayout(): LayoutExport {
+      return transfer.exportLayout(settings.value, bookmark, new Date(now()));
+    },
+
+    /** How an export file's Shortcuts match this device's Bookmarks (by URL). */
+    planImport(data: LayoutExport): transfer.ImportPlan {
+      return transfer.planImport(data, bookmarks.value);
+    },
+
+    /**
+     * Replace the layout and theme with an export file's. Shortcuts with no Bookmark
+     * here are created in the Start Page bookmark folder (`missing: 'create'`) or left
+     * out ('skip'). Returns how many Bookmarks were created.
+     */
+    async importLayout(data: LayoutExport, missing: 'create' | 'skip'): Promise<number> {
+      const plan = transfer.planImport(data, bookmarks.value);
+      const ids = new Map(plan.matches);
+      if (missing === 'create' && plan.missing.length) {
+        const parentId = await ensureStartPageFolder();
+        for (const s of plan.missing) {
+          const node = await adapter.bookmarks.createBookmark({ title: s.title || s.url, url: s.url, parentId });
+          ids.set(s.bookmarkId, node.id);
+        }
+        // Know the new Bookmarks before saving, or the out-of-step rules would drop them.
+        tree.value = await adapter.bookmarks.getTree();
+      }
+      await commit(transfer.importedSettings(data, ids));
+      await applyReconcile();
+      return missing === 'create' ? plan.missing.length : 0;
     },
 
     setShortcutColor(bookmarkId: string, color: PaletteColor | undefined) {
