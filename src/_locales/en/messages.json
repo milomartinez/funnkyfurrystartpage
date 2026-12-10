@@ -515,6 +515,10 @@
     "message": "Weather",
     "description": "Name of the Weather Widget."
   },
+  "widget_calendar": {
+    "message": "Calendar",
+    "description": "Name of the Calendar Widget."
+  },
   "widgetLabel": {
     "message": "$NAME$, widget",
     "description": "Accessible name of a Widget in Edit mode.",
@@ -1120,5 +1124,135 @@
   "kbWidgetHint": {
     "message": "Enter to move, Shift+arrow keys to resize, Delete to remove, F2 for settings",
     "description": "Keyboard hint for a focused Widget in Edit mode."
+  },
+  "calendarSignIn": {
+    "message": "Sign in with Google",
+    "description": "Calendar Widget and its settings when signed out: opens Google's sign-in window."
+  },
+  "calendarNotConfigured": {
+    "message": "Google sign-in isn't set up in this build of the add-on.",
+    "description": "Shown after Sign in with Google when the add-on has no Google client id."
+  },
+  "calendarSignInFailed": {
+    "message": "Couldn't sign in to Google. Try again.",
+    "description": "Shown when Google's sign-in fails."
+  },
+  "calendarLoading": {
+    "message": "Loading calendar…",
+    "description": "Calendar Widget while fetching."
+  },
+  "calendarUnavailable": {
+    "message": "Couldn't load your calendar.",
+    "description": "Calendar Widget when the fetch failed and nothing is cached."
+  },
+  "calendarStale": {
+    "message": "Not up to date",
+    "description": "Calendar Widget showing saved events after a failed fetch."
+  },
+  "calendarUntitled": {
+    "message": "(No title)",
+    "description": "An event without a title."
+  },
+  "calendarViewLabel": {
+    "message": "View",
+    "description": "Label of the Calendar Widget's Month / Week / Day choice."
+  },
+  "calendarMonth": {
+    "message": "Month",
+    "description": "Calendar view: a month grid."
+  },
+  "calendarWeek": {
+    "message": "Week",
+    "description": "Calendar view: seven days side by side."
+  },
+  "calendarDay": {
+    "message": "Day",
+    "description": "Calendar view (short button label): a list of the days that have events."
+  },
+  "calendarDayList": {
+    "message": "Day list (only days with events)",
+    "description": "Calendar view in the settings: a list of the days that have events."
+  },
+  "calendarPrevious": {
+    "message": "Previous",
+    "description": "Calendar button: the previous month, week or 30 days."
+  },
+  "calendarNext": {
+    "message": "Next",
+    "description": "Calendar button: the next month, week or 30 days."
+  },
+  "calendarToday": {
+    "message": "Today",
+    "description": "Calendar: button back to today, and the heading of today's events."
+  },
+  "calendarTomorrow": {
+    "message": "Tomorrow",
+    "description": "Calendar day list: heading of tomorrow's events."
+  },
+  "calendarAllDay": {
+    "message": "All day",
+    "description": "Calendar: an all-day event's time."
+  },
+  "calendarContinues": {
+    "message": "Cont.",
+    "description": "Calendar: time of an event that started on an earlier day."
+  },
+  "calendarOneEvent": {
+    "message": "1 event",
+    "description": "Accessible label of a month cell's event count, for one."
+  },
+  "calendarEvents": {
+    "message": "$COUNT$ events",
+    "description": "Accessible label of a month cell's event count.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "calendarMore": {
+    "message": "+$COUNT$ more",
+    "description": "Calendar month cell with more events than fit.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "calendarNoEvents": {
+    "message": "No events in these 30 days.",
+    "description": "Calendar day list with nothing in it."
+  },
+  "calendarAccount": {
+    "message": "Google account",
+    "description": "Heading in the Calendar settings."
+  },
+  "calendarSignedInAs": {
+    "message": "Signed in as $ACCOUNT$.",
+    "description": "Calendar settings, with the Google account's address.",
+    "placeholders": {
+      "account": {
+        "content": "$1",
+        "example": "me@example.com"
+      }
+    }
+  },
+  "calendarSignedIn": {
+    "message": "Signed in to Google.",
+    "description": "Calendar settings when the account's address isn't known."
+  },
+  "calendarSignOut": {
+    "message": "Sign out",
+    "description": "Calendar settings button: forgets the Google sign-in on this device."
+  },
+  "calendarPrivacy": {
+    "message": "The add-on only reads your calendars. The sign-in is kept on this device, and nothing is sent anywhere except to Google.",
+    "description": "Calendar settings, below Sign in with Google."
+  },
+  "calendarCalendars": {
+    "message": "Calendars",
+    "description": "Calendar settings: the list of calendars to show."
   }
 }

@@ -78,6 +78,11 @@ Firefox Bookmarks own the pages; the extension owns the layout ([ADR 0001](adr/0
   - [ ] City typed in Widget settings (Open-Meteo geocoding); no `geolocation`
   - [ ] Fetched when the page opens, cached ~30 min; no background script
   - [ ] °C/°F from locale, overridable; Open-Meteo attribution line
+- [ ] **Calendar** — Google Calendar through Google sign-in ([ADR 0005](adr/0005-google-calendar-via-oauth.md)); default 4×3, resizable 3×2 to 8×6; not placed on a new start page (added from Edit mode)
+  - [ ] "Sign in with Google" (`identity`, read-only scope); the sign-in is per device, never exported; Sign out in its settings
+  - [ ] Views: month grid, week, and a day list showing only days with events; ‹ › and Today move through them; the view is saved
+  - [ ] Calendars to show picked in settings (those selected in Google Calendar until changed); events in each calendar's colour, opening in Google Calendar
+  - [ ] Fetched when the page opens, cached ~10 min; stale copy shown if a fetch fails; no background script
 
 **Next:** Notes/scratchpad, To-do list (local only, no permissions)
 
@@ -154,6 +159,7 @@ Firefox Bookmarks own the pages; the extension owns the layout ([ADR 0001](adr/0
 - `i18n` - Localized strings (no permission needed)
 - No required host permissions - Shortcut favicons load as plain images; "Find site icon" uses optional host permissions, asked per site and given back after use ([ADR 0002](adr/0002-no-third-party-favicon-services.md))
 - Open-Meteo is called directly from the page (CORS); no host permission expected — verify when building
+- `identity` - Google sign-in for the Calendar Widget ([ADR 0005](adr/0005-google-calendar-via-oauth.md)); the Calendar API is called directly from the page (CORS)
 - `tabs`: read the icon a Shortcut's site shows on its tab ([ADR 0004](adr/0004-tab-icons-via-background-script.md))
 - Not needed: `topSites`, `history`, `theme`, `commands`, `alarms`, `geolocation`, `browserAction`/`action` (no toolbar button), `contextMenus` (in-page menus don't need it)
 
@@ -172,7 +178,7 @@ src/
 │   ├── components/
 │   ├── composables/     # Layout state, drag-and-drop, keyboard
 │   └── styles/
-├── widgets/             # Clock, Search, Weather
+├── widgets/             # Clock, Search, Weather, Calendar
 └── shared/              # Shared types
 ```
 
@@ -294,6 +300,7 @@ interface LayoutExport {
 - As a user, I want a Search Widget that uses my Firefox default engine so I can search without leaving the page
 - As a user, I want a Weather Widget showing today's hourly forecast, tomorrow, and sunrise/sunset for my city
 - As a user, I want Clock, Search and Weather already there the first time I open a new tab
+- As a user, I want a Calendar Widget showing my Google Calendar by month, by week, or as a list of the days that have events
 - As a user, I want to resize and reposition Widgets so I can customize my layout
 
 ### Epic: Customization

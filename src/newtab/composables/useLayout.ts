@@ -1,5 +1,5 @@
 import { adapter, t } from '@/browser';
-import { WIDGET_TYPES } from '@/widgets/catalog';
+import { FIRST_RUN_WIDGETS } from '@/widgets/catalog';
 import { createLayoutStore, type LayoutStore } from './layoutStore';
 import { useUi } from './useUi';
 
@@ -10,7 +10,7 @@ export function useLayout(): LayoutStore {
   store ??= createLayoutStore(adapter, {
     startPageFolderTitle: t('startPageFolderName'),
     newFolderName: t('newFolderDefaultName'),
-    defaultWidgets: WIDGET_TYPES,
+    defaultWidgets: FIRST_RUN_WIDGETS,
     columns: () => useUi().columns.value,
   });
   return store;

@@ -10,7 +10,7 @@ import type { BookmarkNode } from '@/core/bookmarks';
 import { readIconCache } from '@/core/site-icon-cache';
 import { siteAccessPatterns } from '@/core/site-icon';
 import type messages from '../_locales/en/messages.json';
-import type { BrowserAdapter, ReleaseAccess } from './api';
+import type { BrowserAdapter, GoogleAuthConfig, GoogleGetResult, ReleaseAccess } from './api';
 
 export { browser };
 export type { BrowserAdapter };
@@ -54,9 +54,136 @@ async function quietFetch(url: string): Promise<Response | undefined> {
   }
 }
 
+// Google sign-in (ADR 0005): OAuth's token flow through browser.identity, because an
+// extension can't keep a client secret. Tokens last about an hour and come with no
+// refresh token. Renewal runs the same flow without a window (prompt=none).
+const GOOGLE_KEY = 'startPage:google';
+
+interface GoogleToken {
+  accessToken: string;
+  /** Epoch ms, a minute early so a request never starts with a token about to run out. */
+  expiresAt: number;
+}
+
+function readGoogleToken(value: unknown): GoogleToken | undefined {
+  const v = value as Partial<GoogleToken> | undefined;
+  return v && typeof v.accessToken === 'string' && typeof v.expiresAt === 'number'
+    ? { accessToken: v.accessToken, expiresAt: v.expiresAt }
+    : undefined;
+}
+
+async function loadGoogleToken(): Promise<GoogleToken | undefined> {
+  return readGoogleToken((await browser.storage.local.get(GOOGLE_KEY))[GOOGLE_KEY]);
+}
+
+/** Runs Google's sign-in; without `interactive` it fails instead of showing anything. */
+async function authorizeGoogle(
+  config: GoogleAuthConfig,
+  interactive: boolean,
+): Promise<GoogleToken | 'cancelled' | 'failed'> {
+  const state = crypto.randomUUID();
+  const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  url.search = new URLSearchParams({
+    client_id: config.clientId,
+    response_type: 'token',
+    redirect_uri: browser.identity.getRedirectURL(),
+    scope: config.scopes.join(' '),
+    state,
+    include_granted_scopes: 'true',
+    ...(interactive ? {} : { prompt: 'none' }),
+  }).toString();
+  let redirect: string;
+  try {
+    redirect = await browser.identity.launchWebAuthFlow({ url: url.href, interactive });
+  } catch {
+    return interactive ? 'cancelled' : 'failed'; // window closed, or it needed the user
+  }
+  const p = new URLSearchParams(new URL(redirect).hash.slice(1));
+  if (p.get('error') === 'access_denied') return 'cancelled';
+  const accessToken = p.get('access_token');
+  if (p.get('state') !== state || !accessToken) return 'failed';
+  const seconds = Number(p.get('expires_in')) || 3600;
+  return { accessToken, expiresAt: Date.now() + (seconds - 60) * 1000 };
+}
+
+/** One renewal at a time, shared by every Widget on the page. */
+let renewing: Promise<GoogleToken | undefined> | undefined;
+function renewGoogleToken(config: GoogleAuthConfig): Promise<GoogleToken | undefined> {
+  renewing ??= (async () => {
+    const token = await authorizeGoogle(config, false);
+    if (typeof token === 'object') {
+      await browser.storage.local.set({ [GOOGLE_KEY]: token });
+      return token;
+    }
+    await browser.storage.local.remove(GOOGLE_KEY); // signed out: show "Sign in" everywhere
+    return undefined;
+  })().finally(() => (renewing = undefined));
+  return renewing;
+}
+
+async function googleFetch(url: string, token: GoogleToken): Promise<Response | undefined> {
+  try {
+    return await fetch(url, {
+      headers: { Authorization: `Bearer ${token.accessToken}` },
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    return undefined;
+  }
+}
+
 const DISPOSITION = { current: 'CURRENT_TAB', tab: 'NEW_TAB', window: 'NEW_WINDOW' } as const;
 
 export const adapter: BrowserAdapter = {
+  google: {
+    async signedIn() {
+      return (await loadGoogleToken()) !== undefined;
+    },
+    async signIn(config) {
+      if (!config.clientId) return 'not-configured';
+      const token = await authorizeGoogle(config, true);
+      if (typeof token !== 'object') return token;
+      await browser.storage.local.set({ [GOOGLE_KEY]: token });
+      return 'ok';
+    },
+    async signOut() {
+      const token = await loadGoogleToken();
+      await browser.storage.local.remove(GOOGLE_KEY);
+      if (!token) return;
+      const revoke = `https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(token.accessToken)}`;
+      await fetch(revoke, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => undefined);
+    },
+    async get(config, url): Promise<GoogleGetResult> {
+      let token = await loadGoogleToken();
+      if (!token) return { ok: false, reason: 'signed-out' };
+      if (token.expiresAt <= Date.now()) {
+        token = await renewGoogleToken(config);
+        if (!token) return { ok: false, reason: 'signed-out' };
+      }
+      let res = await googleFetch(url, token);
+      if (res?.status === 401) {
+        token = await renewGoogleToken(config);
+        if (!token) return { ok: false, reason: 'signed-out' };
+        res = await googleFetch(url, token);
+      }
+      if (!res?.ok) return { ok: false, reason: res?.status === 401 ? 'signed-out' : 'failed' };
+      try {
+        return { ok: true, json: await res.json() };
+      } catch {
+        return { ok: false, reason: 'failed' };
+      }
+    },
+    onChange(listener) {
+      const handler = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+        const change = changes[GOOGLE_KEY];
+        if (area === 'local' && change) listener(readGoogleToken(change.newValue) !== undefined);
+      };
+      browser.storage.onChanged.addListener(handler);
+      return () => browser.storage.onChanged.removeListener(handler);
+    },
+  },
   iconCache: {
     async load() {
       return readIconCache((await browser.storage.local.get(ICON_CACHE_KEY))[ICON_CACHE_KEY]);

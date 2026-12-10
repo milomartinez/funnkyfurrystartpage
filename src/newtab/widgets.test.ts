@@ -138,6 +138,53 @@ describe('Widgets', () => {
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Clock, widget');
   });
 
+  it('Calendar: added by hand, signs in to Google, shows events by month and as a day list, signs out', async () => {
+    const w = await freshPage();
+    expect(w.find('[aria-label="Calendar"]').exists()).toBe(false); // not on a new start page
+    altE();
+    await settle();
+    await w.findAll('button').find((b) => b.text() === 'Add Widget')!.trigger('click');
+    await settle();
+    await w.findAll('dialog[open] button').find((b) => b.text().startsWith('Calendar'))!.trigger('click');
+    await settle();
+    altE(); // leave Edit mode, so the Widget can be used
+    await settle();
+    const calendar = () => w.get('[data-item-key^="widget:"][aria-label^="Calendar"]');
+    await calendar().findAll('button').find((b) => b.text().includes('Sign in with Google'))!.trigger('click');
+    await settle();
+
+    // Month: Google's selected calendars only (not Holidays).
+    expect(calendar().get('button[aria-pressed="true"]').text()).toBe('Month');
+    const chips = calendar().findAll('.chip').map((c) => c.text());
+    expect(chips).toContain('Stand-up');
+    expect(chips).toContain('Dentist');
+    expect(chips).not.toContain('Public holiday');
+    expect(calendar().get('a.chip').attributes('href')).toMatch(/^https:\/\/calendar\.google\.com\//);
+
+    // Day list: only days with events, today first; the view is saved.
+    await calendar().findAll('button').find((b) => b.text() === 'Day')!.trigger('click');
+    await settle();
+    const savedCalendar = () =>
+      JSON.parse(localStorage.getItem('preview:startPage') ?? '{}').settings.widgets.find((x: { type: string }) => x.type === 'calendar');
+    expect(savedCalendar().settings).toEqual({ view: 'day' });
+    const heads = calendar().findAll('.agenda-head').map((h) => h.text());
+    expect(heads.slice(0, 2)).toEqual(['Today', 'Tomorrow']);
+    expect(heads).toHaveLength(8); // today to 3 days ahead, a 3-day trip, and a day 10 days ahead
+
+    // Sign out in its settings: back to "Sign in with Google".
+    altE();
+    await settle();
+    await calendar().trigger('click');
+    await settle();
+    expect(w.get('dialog[open]').text()).toContain('Signed in as me@example.com.');
+    await w.findAll('dialog[open] button').find((b) => b.text() === 'Sign out')!.trigger('click');
+    await settle();
+    closeDialog(w);
+    altE();
+    await settle();
+    expect(calendar().text()).toContain('Sign in with Google');
+  });
+
   it('Clock: add other cities; it grows to show them once there is room', async () => {
     const w = await freshPage();
     altE();

@@ -6,6 +6,8 @@
 import type { Component } from 'vue';
 
 import type { MessageKey } from '@/browser';
+import Calendar from './calendar/Calendar.vue';
+import CalendarSettings from './calendar/CalendarSettings.vue';
 import { WIDGET_TYPES, type WidgetTypeId } from './catalog';
 import Clock from './clock/Clock.vue';
 import ClockSettings from './clock/ClockSettings.vue';
@@ -22,6 +24,7 @@ export const WIDGET_VIEWS: Record<WidgetTypeId, WidgetView> = {
   clock: { view: Clock, settings: ClockSettings },
   search: { view: Search },
   weather: { view: Weather, settings: WeatherSettings },
+  calendar: { view: Calendar, settings: CalendarSettings },
 };
 
 export function widgetView(type: string): WidgetView | undefined {

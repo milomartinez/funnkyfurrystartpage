@@ -54,3 +54,57 @@ export const sampleTree: BookmarkNode[] = [
     folder('mobile______', 'Mobile Bookmarks', [b('Maps', 'https://www.openstreetmap.org/')]),
   ]),
 ];
+
+/**
+ * A fake Google Calendar API for preview mode and tests: three calendars (two selected
+ * in Google) and events around `now`, whatever range is asked for.
+ */
+export function sampleGoogleApi(now: number): (url: string) => unknown {
+  const day = (offset: number, h = 0, m = 0) => {
+    const d = new Date(now);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + offset, h, m);
+  };
+  const at = (offset: number, h: number, m = 0) => ({ dateTime: day(offset, h, m).toISOString() });
+  const date = (offset: number) => {
+    const d = day(offset);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return { date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` };
+  };
+  const ev = (id: string, summary: string, start: object, end: object) => ({
+    id,
+    status: 'confirmed',
+    summary,
+    start,
+    end,
+    htmlLink: `https://calendar.google.com/calendar/event?eid=${id}`,
+  });
+  const events: Record<string, object[]> = {
+    'me@example.com': [
+      ev('p1', 'Dentist', at(0, 9, 30), at(0, 10, 15)),
+      ev('p2', 'Dinner with Sam', at(2, 19), at(2, 21)),
+      ev('p3', 'Weekend trip', date(5), date(8)),
+      ev('p4', 'Gym', at(-3, 7), at(-3, 8)),
+    ],
+    'work@example.com': [
+      ev('w1', 'Stand-up', at(0, 10, 30), at(0, 10, 45)),
+      ev('w2', 'Planning', at(1, 14), at(1, 15, 30)),
+      ev('w3', 'Release day', date(3), date(4)),
+      ev('w4', 'Retro', at(10, 16), at(10, 17)),
+    ],
+    'holidays@example.com': [ev('h1', 'Public holiday', date(12), date(13))],
+  };
+  return (url) => {
+    const path = new URL(url).pathname;
+    if (path.endsWith('/users/me/calendarList')) {
+      return {
+        items: [
+          { id: 'me@example.com', summary: 'me@example.com', backgroundColor: '#4285f4', selected: true, primary: true },
+          { id: 'work@example.com', summary: 'Work', backgroundColor: '#0b8043', selected: true },
+          { id: 'holidays@example.com', summary: 'Holidays', backgroundColor: '#e67c73' },
+        ],
+      };
+    }
+    const m = /\/calendars\/([^/]+)\/events$/.exec(path);
+    return m ? { items: events[decodeURIComponent(m[1]!)] ?? [] } : undefined;
+  };
+}

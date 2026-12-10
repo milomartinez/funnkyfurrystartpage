@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { resizeGridItem } from '@/core/drag';
 import { addWidget, emptyLayout } from '@/core/layout';
-import { WIDGET_TYPES, widgetLimits } from './catalog';
+import { FIRST_RUN_WIDGETS, WIDGET_TYPES, widgetLimits } from './catalog';
 
 const widget = (type: string, settings: Record<string, unknown> = {}) => ({
   id: 'w',
@@ -21,6 +21,11 @@ describe('Widget catalog', () => {
       expect(t.span.cols).toBeLessThanOrEqual(t.max.cols);
       expect(t.span.rows).toBeLessThanOrEqual(t.max.rows);
     }
+  });
+
+  it('a new start page gets every type but Calendar, which needs a sign-in first', () => {
+    expect(FIRST_RUN_WIDGETS.map((w) => w.type)).toEqual(['clock', 'search', 'weather']);
+    expect(WIDGET_TYPES.map((w) => w.type)).toContain('calendar');
   });
 
   it('has limits by type; a Clock with cities is never narrower or shorter than they need', () => {

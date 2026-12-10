@@ -21,6 +21,11 @@ export interface MemoryAdapterOptions {
   onSearch?: (query: string, where: SearchWhere) => void;
   /** "Find site icon": whether access is granted (default true), and the pages and images "on the web". */
   siteIcons?: { grant?: boolean; pages?: Record<string, string>; images?: Record<string, Blob> };
+  /**
+   * Google: whether signed in to start with, and the API "on the web": the JSON for a
+   * URL, or undefined for a failed request.
+   */
+  google?: { signedIn?: boolean; get?: (url: string) => unknown };
   /** Called after every change, e.g. to persist to localStorage. */
   onPersist?: (state: { tree: BookmarkNode[]; stored: unknown }) => void;
 }
@@ -33,6 +38,8 @@ export interface MemoryAdapter extends BrowserAdapter {
     setStored(value: unknown): void;
     /** A tab on `tabUrl` showed `iconUrl` (calls `tabs.onIconChange` listeners). */
     tabIcon(tabUrl: string, iconUrl: string): void;
+    /** The Google token ran out and couldn't be renewed (as from another start page). */
+    googleSignedOut(): void;
   };
   snapshot(): { tree: BookmarkNode[]; stored: unknown };
   /** Searches made so far, oldest first. */
@@ -52,6 +59,13 @@ export function createMemoryAdapter(options: MemoryAdapterOptions): MemoryAdapte
   let iconCache: SiteIconCache = {};
   const iconCacheListeners = new Set<(c: SiteIconCache) => void>();
   const tabIconListeners = new Set<(tabUrl: string, iconUrl: string) => void>();
+  let googleSignedIn = options.google?.signedIn ?? false;
+  const googleListeners = new Set<(signedIn: boolean) => void>();
+  const setGoogle = (signedIn: boolean) => {
+    if (signedIn === googleSignedIn) return;
+    googleSignedIn = signedIn;
+    queueMicrotask(() => googleListeners.forEach((l) => l(signedIn)));
+  };
 
   const all = function* (nodes: BookmarkNode[]): Generator<BookmarkNode> {
     for (const n of nodes) {
@@ -90,6 +104,27 @@ export function createMemoryAdapter(options: MemoryAdapterOptions): MemoryAdapte
   };
 
   return {
+    google: {
+      async signedIn() {
+        return googleSignedIn;
+      },
+      async signIn() {
+        setGoogle(true);
+        return 'ok';
+      },
+      async signOut() {
+        setGoogle(false);
+      },
+      async get(_config, url) {
+        if (!googleSignedIn) return { ok: false, reason: 'signed-out' };
+        const json = options.google?.get?.(url);
+        return json === undefined ? { ok: false, reason: 'failed' } : { ok: true, json: structuredClone(json) };
+      },
+      onChange(listener) {
+        googleListeners.add(listener);
+        return () => googleListeners.delete(listener);
+      },
+    },
     bookmarks: {
       toolbarId: options.toolbarId ?? 'toolbar_____',
       async getTree() {
@@ -191,6 +226,7 @@ export function createMemoryAdapter(options: MemoryAdapterOptions): MemoryAdapte
       renameBookmark: renameNode,
       setStored,
       tabIcon: (tabUrl, iconUrl) => tabIconListeners.forEach((l) => l(tabUrl, iconUrl)),
+      googleSignedOut: () => setGoogle(false),
     },
     snapshot: () => ({ tree: structuredClone(tree), stored: structuredClone(stored) }),
   };

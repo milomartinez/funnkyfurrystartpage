@@ -13,7 +13,7 @@ import messages from '../_locales/en/messages.json';
 import type { BrowserAdapter } from './api';
 import type { MessageKey } from './index';
 import { createMemoryAdapter } from './memory';
-import { OTHER_BOOKMARKS_ID, sampleTree } from './preview-data';
+import { OTHER_BOOKMARKS_ID, sampleGoogleApi, sampleTree } from './preview-data';
 
 export type { BrowserAdapter, MessageKey };
 
@@ -39,6 +39,7 @@ export function uiLocale(): { lang: string; dir: 'ltr' | 'rtl' } {
 
 const TREE_KEY = 'preview:bookmarks';
 const STORED_KEY = 'preview:startPage';
+const GOOGLE_KEY = 'preview:google';
 
 function read(key: string): unknown {
   const raw = localStorage.getItem(key);
@@ -50,6 +51,8 @@ const memory = createMemoryAdapter({
   stored: read(STORED_KEY),
   defaultFolderId: OTHER_BOOKMARKS_ID,
   searchEngineName: 'DuckDuckGo',
+  // "Sign in with Google" signs in at once, into a sample account.
+  google: { signedIn: localStorage.getItem(GOOGLE_KEY) === 'signed-in', get: sampleGoogleApi(Date.now()) },
   onSearch: (query, where) => {
     const url = `https://duckduckgo.com/?q=${encodeURIComponent(query)}`;
     if (where === 'current') location.assign(url);
@@ -65,6 +68,11 @@ const memory = createMemoryAdapter({
 // Another preview tab changed the layout: pass it on, like storage.onChanged would.
 window.addEventListener('storage', (e) => {
   if (e.key === STORED_KEY) memory.external.setStored(e.newValue === null ? undefined : JSON.parse(e.newValue));
+});
+
+memory.google.onChange((signedIn) => {
+  if (signedIn) localStorage.setItem(GOOGLE_KEY, 'signed-in');
+  else localStorage.removeItem(GOOGLE_KEY);
 });
 
 export const adapter: BrowserAdapter = memory;

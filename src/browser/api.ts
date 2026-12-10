@@ -77,6 +77,41 @@ export interface TabsApi {
   onIconChange(listener: (tabUrl: string, iconUrl: string) => void): void;
 }
 
+/** Which Google OAuth client to sign in with, and for what (ADR 0005). */
+export interface GoogleAuthConfig {
+  /** Empty until a client id is set up (BUILD.md): sign-in then says "not configured". */
+  clientId: string;
+  scopes: readonly string[];
+}
+
+export type GoogleSignInResult = 'ok' | 'cancelled' | 'not-configured' | 'failed';
+
+export type GoogleGetResult =
+  | { ok: true; json: unknown }
+  /** No token, or it ran out and couldn't be renewed without the user. */
+  | { ok: false; reason: 'signed-out' }
+  /** Network or API error; the sign-in is still fine. */
+  | { ok: false; reason: 'failed' };
+
+/**
+ * Google sign-in for the Calendar Widget (ADR 0005). The access token is kept on this
+ * device only (never in the layout or its export) and shared by every start page.
+ */
+export interface GoogleApi {
+  signedIn(): Promise<boolean>;
+  /** Opens Google's sign-in window. Call from a click. */
+  signIn(config: GoogleAuthConfig): Promise<GoogleSignInResult>;
+  /** Forgets the token and asks Google to revoke it. */
+  signOut(): Promise<void>;
+  /**
+   * GET a Google API URL with the user's token. If the token ran out, it's renewed once
+   * without showing anything (works while the user is signed in to Google in Firefox).
+   */
+  get(config: GoogleAuthConfig, url: string): Promise<GoogleGetResult>;
+  /** Called when the user signs in or out, also from another start page. Returns unsubscribe. */
+  onChange(listener: (signedIn: boolean) => void): () => void;
+}
+
 export interface BrowserAdapter {
   bookmarks: BookmarksApi;
   storage: StorageApi;
@@ -84,4 +119,5 @@ export interface BrowserAdapter {
   siteIcons: SiteIconsApi;
   iconCache: IconCacheApi;
   tabs: TabsApi;
+  google: GoogleApi;
 }
