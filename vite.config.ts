@@ -46,6 +46,11 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       input: {
         newtab: `${srcDir}/newtab/index.html`,
+        // The manifest names it, so it keeps a fixed name (ADR 0004).
+        background: `${srcDir}/background/index.ts`,
+      },
+      output: {
+        entryFileNames: (chunk) => (chunk.name === 'background' ? 'background.js' : 'assets/[name]-[hash].js'),
       },
     },
   },

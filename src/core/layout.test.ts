@@ -11,6 +11,7 @@ import {
   placeDefaultWidgets,
   placeOnPage,
   removeWidget,
+  restoreWidget,
   setWidgetSettings,
   removeShortcut,
   renameFolder,
@@ -237,3 +238,20 @@ describe('Widgets', () => {
     expect(placeDefaultWidgets(l, DEFAULTS, 6, ids())).toBe(l);
   });
 });
+
+describe('restoreWidget (Undo)', () => {
+  const clock = { id: 'w', type: 'clock', cell: { row: 0, col: 2 }, span: { cols: 2, rows: 1 }, settings: { seconds: true }, enabled: true };
+
+  it('puts a removed Widget back as it was, at its old cell if still free', () => {
+    const l = restoreWidget(emptyLayout(), clock, 4);
+    expect(l.widgets).toEqual([clock]);
+  });
+
+  it('uses the first empty cell if its place was taken, or no longer fits', () => {
+    const taken = placeBookmark(emptyLayout(), 'a', { kind: 'page', cell: { row: 0, col: 3 } }, NOW);
+    expect(restoreWidget(taken, clock, 4).widgets[0]?.cell).toEqual({ row: 0, col: 0 });
+    expect(restoreWidget(emptyLayout(), clock, 3).widgets[0]?.cell).toEqual({ row: 0, col: 0 }); // col 2 + 2 > 3 columns
+    expect(restoreWidget(emptyLayout(), { ...clock, enabled: false }, 4).widgets[0]?.enabled).toBe(false);
+  });
+});
+

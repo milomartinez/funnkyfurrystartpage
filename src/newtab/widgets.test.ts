@@ -190,7 +190,7 @@ describe('Widgets', () => {
     altE();
     await settle();
     const weather = () => w.get('[aria-label="Weather, widget"]');
-    expect(weather().attributes('aria-description')).toBe('Enter to move, Shift+arrow keys to resize, F2 for settings');
+    expect(weather().attributes('aria-description')).toBe('Enter to move, Shift+arrow keys to resize, Delete to remove, F2 for settings');
     expect(weather().find('[data-resize-handle]').exists()).toBe(true);
     const savedWeather = () =>
       JSON.parse(localStorage.getItem('preview:startPage') ?? '{}').settings.widgets.find((x: { type: string }) => x.type === 'weather');
@@ -204,5 +204,62 @@ describe('Widgets', () => {
     await settle();
     expect(savedWeather().span).toEqual({ cols: 4, rows: 3 });
     expect(document.body.textContent).toContain("Weather can't be resized that way.");
+  });
+
+  it('removes a Widget with its × or the Delete key, and Undo brings it back as it was', async () => {
+    const w = await freshPage();
+    altE();
+    await settle();
+    const saved = () => JSON.parse(localStorage.getItem('preview:startPage') ?? '{}').settings.widgets as { type: string; cell: unknown; settings: unknown }[];
+    const types = () => saved().map((x) => x.type).sort(); // order in the list doesn't matter: cells place them
+
+    // Give the Clock a setting, to see Undo keep it.
+    const clockId = w.get('[aria-label="Clock, widget"]').attributes('data-item-key')!.slice('widget:'.length);
+    const { useLayout } = await import('./composables/useLayout');
+    await useLayout().setWidgetSettings(clockId, { seconds: true });
+    const clockBefore = saved().find((x) => x.type === 'clock');
+
+    await w.get('button[aria-label="Remove Clock"]').trigger('click');
+    await settle();
+    expect(types()).toEqual(['search', 'weather']);
+    expect(w.find('[aria-label="Clock, widget"]').exists()).toBe(false);
+    expect(w.get('.undo-bar').text()).toContain('Clock removed.');
+    expect(w.get('.page-status').text()).toBe('Clock removed.');
+
+    await w.get('.undo-bar button[data-undo-button]').trigger('click');
+    await settle();
+    expect(saved().find((x) => x.type === 'clock')).toEqual(clockBefore);
+    expect(w.find('.undo-bar').exists()).toBe(false);
+    expect(w.get('.page-status').text()).toBe('Clock restored.');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Clock, widget');
+
+    // Keyboard: Delete on the focused Widget; focus moves to Undo.
+    const search = w.get('[aria-label="Search, widget"]');
+    (search.element as HTMLElement).focus();
+    await search.trigger('keydown', { key: 'Delete' });
+    await settle();
+    expect(types()).toEqual(['clock', 'weather']);
+    expect(document.activeElement?.hasAttribute('data-undo-button')).toBe(true);
+
+    // The settings dialog's Remove Widget offers Undo too.
+    await w.get('[aria-label="Weather, widget"]').trigger('click');
+    await settle();
+    await w.findAll('dialog[open] button').find((b) => b.text() === 'Remove Widget')!.trigger('click');
+    await settle();
+    expect(types()).toEqual(['clock']);
+    expect(w.get('.undo-bar').text()).toContain('Weather removed.');
+  });
+
+  it('the Undo bar goes away by itself after a few seconds', async () => {
+    const w = await freshPage();
+    altE();
+    await settle();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await w.get('button[aria-label="Remove Clock"]').trigger('click');
+    await flushPromises();
+    expect(w.find('.undo-bar').exists()).toBe(true);
+    vi.advanceTimersByTime(8000);
+    await flushPromises();
+    expect(w.find('.undo-bar').exists()).toBe(false);
   });
 });

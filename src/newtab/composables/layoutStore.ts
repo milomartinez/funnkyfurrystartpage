@@ -16,7 +16,7 @@ import * as rules from '@/core/layout';
 import { reconcile } from '@/core/reconcile';
 import { defaultSettings, readStoredState, toStoredState } from '@/core/settings';
 import * as transfer from '@/core/transfer';
-import type { Cell, FolderMode, LayoutExport, PaletteColor, Span, ThemeSetting, UserSettings } from '@/shared/types';
+import type { Cell, FolderMode, LayoutExport, PaletteColor, Span, ThemeSetting, UserSettings, WidgetConfig } from '@/shared/types';
 
 export interface LayoutStoreOptions {
   /** Title of the Start Page bookmark folder, localized. */
@@ -207,6 +207,11 @@ export function createLayoutStore(adapter: BrowserAdapter, options: LayoutStoreO
       return commit(rules.removeWidget(layout.value, id));
     },
 
+    /** Put a removed Widget back (Undo): its old cell if still free, else the first empty one. */
+    restoreWidget(widget: WidgetConfig, columns: number) {
+      return commit(rules.restoreWidget(layout.value, widget, columns));
+    },
+
     setWidgetSettings(id: string, widgetSettings: Record<string, unknown>) {
       return commit(rules.setWidgetSettings(layout.value, id, widgetSettings));
     },
@@ -269,6 +274,12 @@ export function createLayoutStore(adapter: BrowserAdapter, options: LayoutStoreO
       const id = newId();
       await commit(rules.createFolder(layout.value, { id, name, cell, ...(mode ? { mode } : {}), now: now() }));
       return id;
+    },
+
+    /** Rename a Shortcut's Bookmark in Firefox; the card shows it at once. */
+    async renameBookmark(id: string, title: string) {
+      await adapter.bookmarks.rename(id, title.trim());
+      tree.value = await adapter.bookmarks.getTree();
     },
 
     renameFolder(id: string, name: string) {

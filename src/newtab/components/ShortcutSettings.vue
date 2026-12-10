@@ -1,10 +1,13 @@
 <script setup lang="ts">
-/** A Shortcut's settings in Edit mode: color, where it sits, remove. Changes apply at once. */
-import { computed, ref } from 'vue';
+/** A Shortcut's settings in Edit mode: name, icon, color, where it sits, remove. Changes apply at once. */
+import { computed, ref, useTemplateRef, watch } from 'vue';
 
 import { folderOf } from '@/core/layout';
-import { cardTitle, customIconUrl, displayDomain } from '@/core/shortcut-display';
-import { fileToIconDataUri } from '../imageIcon';
+import { customIconUrl, displayDomain } from '@/core/shortcut-display';
+import { adapter } from '@/browser';
+import { siteAccessPatterns } from '@/core/site-icon';
+import { blobToIconDataUri } from '../imageIcon';
+import { findSiteIcon } from '../siteIcon';
 import { useLayout } from '../composables/useLayout';
 import { useUi } from '../composables/useUi';
 import { t } from '../i18n';
@@ -20,6 +23,19 @@ const ui = useUi();
 
 const entry = computed(() => store.bookmark(props.bookmarkId));
 const shortcut = computed(() => store.layout.value.shortcuts.find((s) => s.bookmarkId === props.bookmarkId));
+
+// Name: the Bookmark's own title, so renaming here renames it in Firefox too.
+const name = ref(entry.value?.title ?? '');
+const nameInput = useTemplateRef<HTMLInputElement>('nameInput');
+watch(
+  () => entry.value?.title,
+  (n) => {
+    if (n !== undefined && document.activeElement !== nameInput.value) name.value = n;
+  },
+);
+function saveName() {
+  if (entry.value && name.value.trim() !== entry.value.title) void store.renameBookmark(props.bookmarkId, name.value);
+}
 
 const color = computed({
   get: () => shortcut.value?.color,
@@ -37,7 +53,7 @@ const place = computed({
 
 // Icon
 const iconUrl = ref('');
-const iconError = ref<'url' | 'upload' | null>(null);
+const iconError = ref<'url' | 'upload' | 'find' | null>(null);
 const iconUrlOpen = ref(false);
 async function onUpload(e: Event) {
   const input = e.target as HTMLInputElement;
@@ -45,7 +61,7 @@ async function onUpload(e: Event) {
   input.value = '';
   if (!file) return;
   try {
-    await store.setShortcutIcon(props.bookmarkId, await fileToIconDataUri(file));
+    await store.setShortcutIcon(props.bookmarkId, await blobToIconDataUri(file));
     iconError.value = null;
   } catch {
     iconError.value = 'upload';
@@ -61,6 +77,29 @@ function useIconUrl() {
   }
 }
 
+// "Find site icon" (ADR 0002): ask for this one site, read its page once, give the access back.
+const canFind = computed(() => !!entry.value && !!siteAccessPatterns(entry.value.url));
+const finding = ref(false);
+async function findIcon() {
+  const url = entry.value?.url;
+  if (!url || finding.value) return;
+  const access = adapter.siteIcons.requestAccess(url); // first, while this is still the click
+  finding.value = true;
+  try {
+    const release = await access;
+    if (!release) return; // refused: leave everything as it was
+    try {
+      const icon = await findSiteIcon(adapter.siteIcons, url);
+      if (icon) await store.setShortcutIcon(props.bookmarkId, icon);
+      iconError.value = icon ? null : 'find';
+    } finally {
+      await release();
+    }
+  } finally {
+    finding.value = false;
+  }
+}
+
 const alsoDelete = ref(false);
 async function remove() {
   await store.removeShortcut(props.bookmarkId, { deleteBookmark: alsoDelete.value });
@@ -70,10 +109,21 @@ async function remove() {
 
 <template>
   <BaseDialog v-if="entry && shortcut" :title="t('shortcutSettingsTitle')" @close="emit('close')">
-    <div class="summary">
-      <strong>{{ cardTitle(entry.title, entry.url) }}</strong>
-      <span class="muted">{{ displayDomain(entry.url) }}</span>
-    </div>
+    <form class="field" @submit.prevent="saveName">
+      <label class="field">
+        <span>{{ t('shortcutName') }}</span>
+        <input
+          ref="nameInput"
+          v-model="name"
+          class="input"
+          type="text"
+          :placeholder="displayDomain(entry.url)"
+          aria-describedby="shortcut-name-hint"
+          @blur="saveName"
+        />
+      </label>
+      <p id="shortcut-name-hint" class="muted hint">{{ t('shortcutNameHint') }} · {{ displayDomain(entry.url) }}</p>
+    </form>
 
     <div class="field">
       <span>{{ t('icon') }}</span>
@@ -87,6 +137,9 @@ async function remove() {
           <input class="visually-hidden" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/x-icon" @change="onUpload" />
         </label>
         <button v-if="!iconUrlOpen" type="button" class="btn" @click="iconUrlOpen = true">{{ t('iconFromUrl') }}</button>
+        <button v-if="canFind" type="button" class="btn" :disabled="finding" :title="t('iconFindHint')" @click="findIcon">
+          {{ finding ? t('iconFinding') : t('iconFind') }}
+        </button>
       </div>
       <form v-if="iconUrlOpen" class="icon-url" @submit.prevent="useIconUrl">
         <input v-model="iconUrl" class="input" type="url" :aria-label="t('iconUrlLabel')" placeholder="https://…" />
@@ -94,6 +147,7 @@ async function remove() {
       </form>
       <p v-if="iconError === 'url'" class="error">{{ t('iconUrlInvalid') }}</p>
       <p v-if="iconError === 'upload'" class="error">{{ t('iconUploadError') }}</p>
+      <p v-if="iconError === 'find'" class="error">{{ t('iconFindError') }}</p>
     </div>
 
     <ColorChoice v-model="color" />
@@ -117,9 +171,9 @@ async function remove() {
 </template>
 
 <style scoped>
-.summary {
-  display: grid;
-  gap: 2px;
+.hint {
+  margin: 0;
+  font-size: 0.85em;
 }
 .icon-row {
   display: flex;

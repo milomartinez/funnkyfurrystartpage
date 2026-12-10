@@ -4,6 +4,8 @@
  * every change notifies `onChange` listeners.
  */
 import type { BookmarkNode } from '@/core/bookmarks';
+import type { SiteIconCache } from '@/core/site-icon-cache';
+import { siteAccessPatterns } from '@/core/site-icon';
 import type { BrowserAdapter, SearchWhere } from './api';
 
 export interface MemoryAdapterOptions {
@@ -17,6 +19,8 @@ export interface MemoryAdapterOptions {
   searchEngineName?: string;
   /** Called for every search (preview mode opens a real search page). */
   onSearch?: (query: string, where: SearchWhere) => void;
+  /** "Find site icon": whether access is granted (default true), and the pages and images "on the web". */
+  siteIcons?: { grant?: boolean; pages?: Record<string, string>; images?: Record<string, Blob> };
   /** Called after every change, e.g. to persist to localStorage. */
   onPersist?: (state: { tree: BookmarkNode[]; stored: unknown }) => void;
 }
@@ -27,10 +31,14 @@ export interface MemoryAdapter extends BrowserAdapter {
     removeBookmark(id: string): void;
     renameBookmark(id: string, title: string): void;
     setStored(value: unknown): void;
+    /** A tab on `tabUrl` showed `iconUrl` (calls `tabs.onIconChange` listeners). */
+    tabIcon(tabUrl: string, iconUrl: string): void;
   };
   snapshot(): { tree: BookmarkNode[]; stored: unknown };
   /** Searches made so far, oldest first. */
   searches: { query: string; where: SearchWhere }[];
+  /** Site access currently granted by `siteIcons.requestAccess`, as host patterns. */
+  siteAccess: Set<string>;
 }
 
 export function createMemoryAdapter(options: MemoryAdapterOptions): MemoryAdapter {
@@ -40,6 +48,10 @@ export function createMemoryAdapter(options: MemoryAdapterOptions): MemoryAdapte
   const bookmarkListeners = new Set<() => void>();
   const storageListeners = new Set<(v: unknown) => void>();
   const searches: { query: string; where: SearchWhere }[] = [];
+  const siteAccess = new Set<string>();
+  let iconCache: SiteIconCache = {};
+  const iconCacheListeners = new Set<(c: SiteIconCache) => void>();
+  const tabIconListeners = new Set<(tabUrl: string, iconUrl: string) => void>();
 
   const all = function* (nodes: BookmarkNode[]): Generator<BookmarkNode> {
     for (const n of nodes) {
@@ -63,6 +75,12 @@ export function createMemoryAdapter(options: MemoryAdapterOptions): MemoryAdapte
     const parent = parentOf(id);
     if (!parent?.children) throw new Error(`Bookmark not found: ${id}`);
     parent.children = parent.children.filter((c) => c.id !== id);
+    bookmarksChanged();
+  };
+  const renameNode = (id: string, title: string) => {
+    const n = find(id);
+    if (!n) throw new Error(`Bookmark not found: ${id}`);
+    n.title = title;
     bookmarksChanged();
   };
   const setStored = (value: unknown) => {
@@ -103,6 +121,9 @@ export function createMemoryAdapter(options: MemoryAdapterOptions): MemoryAdapte
       async remove(id) {
         removeNode(id);
       },
+      async rename(id, title) {
+        renameNode(id, title);
+      },
       onChange(listener) {
         bookmarkListeners.add(listener);
         return () => bookmarkListeners.delete(listener);
@@ -118,6 +139,41 @@ export function createMemoryAdapter(options: MemoryAdapterOptions): MemoryAdapte
       },
     },
     searches,
+    siteAccess,
+    iconCache: {
+      async load() {
+        return structuredClone(iconCache);
+      },
+      async save(cache) {
+        iconCache = structuredClone(cache);
+        queueMicrotask(() => iconCacheListeners.forEach((l) => l(structuredClone(iconCache))));
+      },
+      onChange(listener) {
+        iconCacheListeners.add(listener);
+        return () => iconCacheListeners.delete(listener);
+      },
+    },
+    tabs: {
+      onIconChange(listener) {
+        tabIconListeners.add(listener);
+      },
+    },
+    siteIcons: {
+      async requestAccess(url) {
+        const origins = siteAccessPatterns(url);
+        if (!origins || options.siteIcons?.grant === false) return undefined;
+        const fresh = origins.filter((o) => !siteAccess.has(o));
+        fresh.forEach((o) => siteAccess.add(o));
+        return async () => fresh.forEach((o) => siteAccess.delete(o));
+      },
+      async fetchPage(url) {
+        const html = options.siteIcons?.pages?.[url];
+        return html === undefined ? undefined : { html, url };
+      },
+      async fetchImage(url) {
+        return options.siteIcons?.images?.[url];
+      },
+    },
     storage: {
       async load() {
         return structuredClone(stored);
@@ -132,13 +188,9 @@ export function createMemoryAdapter(options: MemoryAdapterOptions): MemoryAdapte
     },
     external: {
       removeBookmark: removeNode,
-      renameBookmark(id, title) {
-        const n = find(id);
-        if (!n) throw new Error(`Bookmark not found: ${id}`);
-        n.title = title;
-        bookmarksChanged();
-      },
+      renameBookmark: renameNode,
       setStored,
+      tabIcon: (tabUrl, iconUrl) => tabIconListeners.forEach((l) => l(tabUrl, iconUrl)),
     },
     snapshot: () => ({ tree: structuredClone(tree), stored: structuredClone(stored) }),
   };

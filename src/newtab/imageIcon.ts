@@ -1,16 +1,19 @@
-/** Turn an uploaded image file into a small PNG data URI for a custom icon (≤64×64). */
+/** Turn an image (an uploaded file or a fetched site icon) into a small PNG data URI for a custom icon (≤64×64). */
 export const ICON_SIZE = 64;
 
-export async function fileToIconDataUri(file: File): Promise<string> {
-  const objectUrl = URL.createObjectURL(file);
+export async function blobToIconDataUri(blob: Blob): Promise<string> {
+  const objectUrl = URL.createObjectURL(blob);
   try {
     const img = new Image();
     img.decoding = 'async';
     img.src = objectUrl;
     await img.decode();
-    const scale = Math.min(1, ICON_SIZE / Math.max(img.naturalWidth, img.naturalHeight));
-    const w = Math.max(1, Math.round(img.naturalWidth * scale));
-    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    // An SVG without its own width/height has no natural size: draw it at full size.
+    const natW = img.naturalWidth || ICON_SIZE;
+    const natH = img.naturalHeight || ICON_SIZE;
+    const scale = Math.min(1, ICON_SIZE / Math.max(natW, natH));
+    const w = Math.max(1, Math.round(natW * scale));
+    const h = Math.max(1, Math.round(natH * scale));
     const canvas = document.createElement('canvas');
     canvas.width = ICON_SIZE;
     canvas.height = ICON_SIZE;

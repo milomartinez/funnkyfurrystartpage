@@ -125,6 +125,18 @@ describe('layout store', () => {
     expect(store.bookmark('a')?.title).toBe('GitHub (work)');
   });
 
+  it("renames a Shortcut by renaming its Bookmark in Firefox, at once", async () => {
+    const { mem, store } = await setup();
+    await store.placeBookmark('a', { kind: 'page', cell: { row: 0, col: 0 } });
+    await store.renameBookmark('a', '  Code  ');
+    expect(store.bookmark('a')?.title).toBe('Code'); // no wait for the change event
+    const node = mem.snapshot().tree[0]?.children?.[0]?.children?.find((n) => n.id === 'a');
+    expect(node?.title).toBe('Code');
+    await store.renameBookmark('a', '');
+    expect(store.bookmark('a')?.title).toBe(''); // the card then shows the domain
+    expect(store.layout.value.shortcuts.map((s) => s.bookmarkId)).toEqual(['a']);
+  });
+
   it('places at the next free cell', async () => {
     const { store } = await setup();
     await store.placeBookmark('a', { kind: 'page', cell: store.nextFreeCell(3) });

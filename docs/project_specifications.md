@@ -29,7 +29,7 @@ Firefox Bookmarks own the pages; the extension owns the layout ([ADR 0001](adr/0
 - [ ] "Edit" button / long-press / Alt+E enters Edit mode; outside it the page is use-only
 - [ ] In Edit mode the Bookmark picker is docked as a side panel; drag a Bookmark onto an empty cell (directly on the start page) or onto a Folder
 - [ ] Move, resize (Widgets, Inline Folders) and remove items on the grid
-- [ ] Per-item settings (Folder name/mode/color, Shortcut color/icon, Widget settings) open by clicking the item in Edit mode
+- [ ] Per-item settings (Folder name/mode/color, Shortcut name/color/icon — the name is the Bookmark's title, so renaming renames it in Firefox too, Widget settings) open by clicking the item in Edit mode
 
 **Drop to create a Folder**
 - [ ] Dropping a Shortcut onto another Shortcut (directly on the start page) creates a Folder
@@ -50,7 +50,7 @@ Firefox Bookmarks own the pages; the extension owns the layout ([ADR 0001](adr/0
 **Shortcuts**
 - [ ] Shortcut card: icon, name (1 line, truncated), domain (1 line, muted); full URL on hover
 - [ ] Optional Shortcut color from the same palette (tints the card)
-- [ ] Icons: site's own `/favicon.ico` loaded as a plain image (no permission) → letter tile → custom icon (upload, shrunk to 64×64, or image URL) set in Edit mode; no third-party favicon services; the Bookmark picker shows letter tiles only ([ADR 0002](adr/0002-no-third-party-favicon-services.md))
+- [ ] Icons, first that loads: custom icon → the icon the site last showed on a tab ([ADR 0004](adr/0004-tab-icons-via-background-script.md)) → site's own `/favicon.ico` loaded as a plain image (no permission) → letter tile. Custom icon (upload, shrunk to 64×64, or image URL) set in Edit mode, or "Find site icon" (one-time access to that site, page read once, best declared icon saved as the custom icon); no third-party favicon services; the Bookmark picker shows letter tiles only ([ADR 0002](adr/0002-no-third-party-favicon-services.md))
 
 **Staying in step with Firefox**
 - [ ] Renaming / changing a Bookmark's URL in Firefox updates its Shortcut
@@ -136,7 +136,7 @@ Firefox Bookmarks own the pages; the extension owns the layout ([ADR 0001](adr/0
 
 ### 3.1 Manifest Version
 - [x] **Manifest V3** (decided). In Firefox, MV3 background scripts are *event pages*, not Service Workers (that's Chrome).
-- [x] **No background script for now.** The new tab page does all the work: reads Bookmarks and the layout on open, listens for Bookmark changes while open, applies the out-of-step rules on load, fetches Weather on open with a cache. Add an event page only when a Widget needs timed background work.
+- [x] **Background script: one small event page, for Shortcut icons only** ([ADR 0004](adr/0004-tab-icons-via-background-script.md)). It wakes when a tab's icon changes and caches the icon of Shortcut sites. The new tab page does everything else: reads Bookmarks and the layout on open, listens for Bookmark changes while open, applies the out-of-step rules on load, fetches Weather on open with a cache.
 
 ### 3.2 Tech Stack
 - **Language:** TypeScript
@@ -144,7 +144,7 @@ Firefox Bookmarks own the pages; the extension owns the layout ([ADR 0001](adr/0
 - **Build Tool:** Vite; `web-ext` for running, linting and packaging; able to emit a manifest per browser (Firefox only for now)
 - **Styling:** Scoped CSS in components + CSS custom properties for theme and palette
 - **State Management:** Plain reactive modules (composables); one module owns the layout and persists it. Add Pinia only if this gets unwieldy
-- **Browser APIs:** `browser.*` via `webextension-polyfill`; everything browser-specific (search, permission requests, favicon fetching) behind one adapter module
+- **Browser APIs:** `browser.*` via `webextension-polyfill`; everything browser-specific (search, permission requests, site icon fetching) behind one adapter module
 - **Drag-and-drop:** custom, pointer-event based. CSS Grid places items from `cell`/`span`; one composable resolves the cell/Folder under the pointer, shows a placeholder, and updates layout state on drop. Covers grid↔grid, grid→Folder, Folder→grid, picker→grid/Folder, resizing, touch, and keyboard moves. (Gridstack.js and SortableJS-based libraries rejected: they fight Vue for DOM ownership or break down when dragging between systems.)
 
 ### 3.3 Firefox APIs Required
@@ -152,9 +152,10 @@ Firefox Bookmarks own the pages; the extension owns the layout ([ADR 0001](adr/0
 - `storage` - Local storage for the layout and settings (IndexedDB for background images)
 - `search` - Search Widget, using the user's default engine
 - `i18n` - Localized strings (no permission needed)
-- No host permissions - Shortcut favicons load as plain images ([ADR 0002](adr/0002-no-third-party-favicon-services.md))
+- No required host permissions - Shortcut favicons load as plain images; "Find site icon" uses optional host permissions, asked per site and given back after use ([ADR 0002](adr/0002-no-third-party-favicon-services.md))
 - Open-Meteo is called directly from the page (CORS); no host permission expected — verify when building
-- Not needed: `topSites`, `history`, `tabs`, `theme`, `commands`, `alarms`, `geolocation`, `browserAction`/`action` (no toolbar button), `contextMenus` (in-page menus don't need it)
+- `tabs`: read the icon a Shortcut's site shows on its tab ([ADR 0004](adr/0004-tab-icons-via-background-script.md))
+- Not needed: `topSites`, `history`, `theme`, `commands`, `alarms`, `geolocation`, `browserAction`/`action` (no toolbar button), `contextMenus` (in-page menus don't need it)
 
 ### 3.4 Project Structure
 ```
@@ -331,7 +332,7 @@ interface LayoutExport {
 - [ ] ~~Self-hosted / Enterprise distribution~~ — not needed
 
 ## 10. Open Questions / Decisions Needed
-1. ~~Manifest V2 or V3?~~ **Decided:** V3; no background script for now (§3.1).
+1. ~~Manifest V2 or V3?~~ **Decided:** V3; one small event page, for Shortcut icons only (§3.1, ADR 0004).
 2. ~~Framework preference?~~ **Decided:** Vue 3 + TypeScript + Vite (§3.2).
 3. ~~Use `browser.storage.sync` for cross-device sync?~~ **Decided:** no, not for now; export/import instead (§2.3).
 4. ~~Support importing/exporting JSON config files?~~ **Decided:** yes, Shortcuts matched by URL (§2.3).

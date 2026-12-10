@@ -11,6 +11,7 @@ import MergeChoiceDialog from './components/MergeChoiceDialog.vue';
 import AddWidgetDialog from './components/AddWidgetDialog.vue';
 import WidgetSettings from './components/WidgetSettings.vue';
 import PageSettings from './components/PageSettings.vue';
+import UndoBar from './components/UndoBar.vue';
 import ShortcutSettings from './components/ShortcutSettings.vue';
 import StartGrid from './components/StartGrid.vue';
 import TopBar from './components/TopBar.vue';
@@ -82,6 +83,7 @@ onBeforeUnmount(() => {
     />
     <AddWidgetDialog v-if="ui.addWidgetOpen.value" @close="ui.addWidgetOpen.value = false" />
     <PageSettings v-if="ui.pageSettingsOpen.value" @close="ui.pageSettingsOpen.value = false" />
+    <UndoBar />
     <MergeChoiceDialog v-if="ui.mergeChoice.value" :request="ui.mergeChoice.value" />
     <p class="visually-hidden" role="status" aria-live="polite">{{ drag.announcement.value }}</p>
     <p class="visually-hidden page-status" role="status" aria-live="polite">{{ ui.status.value }}</p>

@@ -117,7 +117,7 @@ describe('start page', () => {
     const wiki = wrapper.get('a[aria-label="Wikipedia, en.wikipedia.org"]');
     await wiki.trigger('keydown', { key: 'F2' });
     await settle();
-    expect(wrapper.find('dialog[open]').text()).toContain('Wikipedia');
+    expect((wrapper.get('dialog[open] input[type="text"]').element as HTMLInputElement).value).toBe('Wikipedia');
     (wrapper.get('dialog[open] button[aria-label="Close"]').element as HTMLButtonElement).click();
     await settle();
 

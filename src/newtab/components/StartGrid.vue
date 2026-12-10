@@ -15,6 +15,7 @@ import { widgetView } from '@/widgets/registry';
 import { readGeometry, useDrag } from '../composables/useDrag';
 import { useLayout } from '../composables/useLayout';
 import { useUi } from '../composables/useUi';
+import { removeWidgetWithUndo } from '../composables/widgetActions';
 import { t } from '../i18n';
 import FolderInline from './FolderInline.vue';
 import FolderPopupCell from './FolderPopupCell.vue';
@@ -85,6 +86,12 @@ function onCellKeydown(e: KeyboardEvent, item: Item) {
   const t = e.target instanceof HTMLElement ? e.target : null;
   if (!t || t.closest('[data-item-key]')?.getAttribute('data-item-key') !== item.key) return;
   if (resizable(item) && drag.keyResize(e, item.key, spanOf(item.key))) return;
+  if (item.kind === 'widget' && ui.editMode.value && !drag.active.value && (e.key === 'Delete' || e.key === 'Backspace')) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    void removeWidgetWithUndo(item.widget.id);
+    return;
+  }
   const cell = arrangement.value.cells.get(item.key);
   if (cell) drag.keyPickUp(e, sourceOf(item), t, cell, spanOf(item.key));
 }

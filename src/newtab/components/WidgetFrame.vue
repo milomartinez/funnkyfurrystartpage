@@ -3,7 +3,9 @@
  * A Widget on the grid: a card around the Widget's own view. In Edit mode the view
  * can't be used (`inert`); the card itself is focusable, a click / F2 / Shift+F10 /
  * the context-menu key opens its settings, Enter or Space picks it up to move it, and
- * its corner handle or Shift+arrow keys resize it (StartGrid handles both).
+ * its corner handle or Shift+arrow keys resize it (StartGrid handles both), and its ×
+ * button or the Delete key remove it (with Undo). The × sits next to the card, not in
+ * it: no button inside a button.
  * The view stays mounted across Edit mode, so the Weather doesn't fetch again.
  */
 import { computed } from 'vue';
@@ -11,6 +13,7 @@ import { computed } from 'vue';
 import type { WidgetConfig } from '@/shared/types';
 import { widgetName, widgetView } from '@/widgets/registry';
 import { isSettingsKey, useUi } from '../composables/useUi';
+import { removeWidgetWithUndo } from '../composables/widgetActions';
 import { t } from '../i18n';
 
 const props = defineProps<{ widget: WidgetConfig }>();
@@ -27,33 +30,75 @@ function openSettings(e: Event) {
 </script>
 
 <template>
-  <div
-    class="widget"
-    :class="{ editing: ui.editMode.value }"
-    :role="ui.editMode.value ? 'button' : 'group'"
-    :tabindex="ui.editMode.value ? 0 : undefined"
-    :aria-label="ui.editMode.value ? t('widgetLabel', name) : name"
-    :aria-description="ui.editMode.value ? t('kbResizableHint') : undefined"
-    :data-item-key="`widget:${widget.id}`"
-    @click="openSettings"
-    @keydown="isSettingsKey($event) && openSettings($event)"
-    @contextmenu="openSettings"
-  >
-    <div class="view" :inert="ui.editMode.value">
-      <component :is="view" v-if="view" :widget="widget" />
+  <div class="frame" :data-widget-frame="widget.id">
+    <div
+      class="widget"
+      :class="{ editing: ui.editMode.value }"
+      :role="ui.editMode.value ? 'button' : 'group'"
+      :tabindex="ui.editMode.value ? 0 : undefined"
+      :aria-label="ui.editMode.value ? t('widgetLabel', name) : name"
+      :aria-description="ui.editMode.value ? t('kbWidgetHint') : undefined"
+      :data-item-key="`widget:${widget.id}`"
+      @click="openSettings"
+      @keydown="isSettingsKey($event) && openSettings($event)"
+      @contextmenu="openSettings"
+    >
+      <div class="view" :inert="ui.editMode.value">
+        <component :is="view" v-if="view" :widget="widget" />
+      </div>
+      <span
+        v-if="ui.editMode.value"
+        class="resize"
+        data-resize-handle
+        :title="t('dragToResize')"
+        aria-hidden="true"
+        @click.stop
+      />
     </div>
-    <span
+    <button
       v-if="ui.editMode.value"
-      class="resize"
-      data-resize-handle
-      :title="t('dragToResize')"
-      aria-hidden="true"
-      @click.stop
-    />
+      type="button"
+      class="remove"
+      :aria-label="t('removeWidgetLabel', name)"
+      :title="t('removeWidgetLabel', name)"
+      @pointerdown.stop
+      @click.stop="removeWidgetWithUndo(widget.id)"
+    >
+      ×
+    </button>
   </div>
 </template>
 
 <style scoped>
+.frame {
+  position: relative;
+  height: 100%;
+}
+.remove {
+  position: absolute;
+  inset-block-start: -8px;
+  inset-inline-end: -8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.remove:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--accent-text);
+}
 .widget {
   position: relative;
   height: 100%;

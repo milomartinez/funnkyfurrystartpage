@@ -4,7 +4,7 @@ import { computed } from 'vue';
 
 import { widgetName, widgetView } from '@/widgets/registry';
 import { useLayout } from '../composables/useLayout';
-import { useUi } from '../composables/useUi';
+import { removeWidgetWithUndo } from '../composables/widgetActions';
 import { t } from '../i18n';
 import BaseDialog from './BaseDialog.vue';
 
@@ -12,17 +12,14 @@ const props = defineProps<{ widgetId: string }>();
 const emit = defineEmits<{ close: [] }>();
 
 const store = useLayout();
-const ui = useUi();
 
 const widget = computed(() => store.layout.value.widgets.find((w) => w.id === props.widgetId));
 const name = computed(() => (widget.value ? t(widgetName(widget.value.type)) : ''));
 const settingsView = computed(() => (widget.value ? widgetView(widget.value.type)?.settings : undefined));
 
 async function remove() {
-  const n = name.value;
-  await store.removeWidget(props.widgetId);
-  ui.announce(t('widgetRemoved', n));
   emit('close');
+  await removeWidgetWithUndo(props.widgetId);
 }
 </script>
 

@@ -199,6 +199,14 @@
     "message": "Shortcut",
     "description": "Title of a Shortcut's settings dialog."
   },
+  "shortcutName": {
+    "message": "Name",
+    "description": "Label of the Shortcut name field (the Bookmark's title)."
+  },
+  "shortcutNameHint": {
+    "message": "Also renames the bookmark in Firefox",
+    "description": "Hint under the Shortcut name field; followed by the site's domain."
+  },
   "folderSettingsTitle": {
     "message": "Folder",
     "description": "Title of a Folder's settings dialog."
@@ -314,6 +322,22 @@
   "iconUploadError": {
     "message": "That file couldn't be read as an image.",
     "description": "Error when an uploaded icon can't be read."
+  },
+  "iconFind": {
+    "message": "Find site icon",
+    "description": "Button that asks for access to the Shortcut's site once and uses the icon its page declares."
+  },
+  "iconFindHint": {
+    "message": "Firefox asks to let the start page read this one site. Its page is read once, the best icon is saved, and the access is given back.",
+    "description": "Tooltip of the Find site icon button."
+  },
+  "iconFinding": {
+    "message": "Looking…",
+    "description": "Find site icon button while the site's page is being read."
+  },
+  "iconFindError": {
+    "message": "No usable icon found on that site.",
+    "description": "Error when Find site icon finds nothing."
   },
   "kbItemHint": {
     "message": "Enter to move, F2 for settings",
@@ -1096,5 +1120,33 @@
   "homePageStep2": {
     "message": "Under \"Homepage and new windows\", choose \"Custom URLs…\" and paste the address.",
     "description": "Home page instructions, step 2."
+  },
+  "removeWidgetLabel": {
+    "message": "Remove $NAME$",
+    "description": "The × button on a Widget in Edit mode.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Clock"
+      }
+    }
+  },
+  "widgetRestored": {
+    "message": "$NAME$ restored.",
+    "description": "Announced after Undo brings a removed Widget back.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Clock"
+      }
+    }
+  },
+  "undoButton": {
+    "message": "Undo",
+    "description": "Button in the bar shown after removing something."
+  },
+  "kbWidgetHint": {
+    "message": "Enter to move, Shift+arrow keys to resize, Delete to remove, F2 for settings",
+    "description": "Keyboard hint for a focused Widget in Edit mode."
   }
 }

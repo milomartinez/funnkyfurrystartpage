@@ -31,6 +31,16 @@ const mergeChoice = shallowRef<MergeChoiceRequest | null>(null);
 const addWidgetOpen = ref(false);
 /** The ⚙ Settings dialog (theme; later background, export/import). */
 const pageSettingsOpen = ref(false);
+/** "<Thing> removed. Undo" at the bottom of the page, for a few seconds. */
+export interface UndoOffer {
+  text: string;
+  /** Undo it; afterwards the bar goes away. */
+  undo: () => unknown;
+}
+export const UNDO_MS = 8000;
+const undoOffer = shallowRef<UndoOffer | null>(null);
+let undoTimer: ReturnType<typeof setTimeout> | undefined;
+
 /** Text for the page's aria-live status region (see `announce`). */
 const status = ref('');
 
@@ -49,7 +59,18 @@ export function useUi() {
     mergeChoice,
     addWidgetOpen,
     pageSettingsOpen,
+    undoOffer,
     status,
+    /** Show the Undo bar for UNDO_MS (replacing any earlier offer). */
+    offerUndo(offer: UndoOffer) {
+      clearTimeout(undoTimer);
+      undoOffer.value = offer;
+      undoTimer = setTimeout(() => (undoOffer.value = null), UNDO_MS);
+    },
+    dismissUndo() {
+      clearTimeout(undoTimer);
+      undoOffer.value = null;
+    },
     /** Tell screen readers something happened (the same text twice is still read twice). */
     announce(text: string) {
       status.value = text === status.value ? `${text}\u00a0` : text;

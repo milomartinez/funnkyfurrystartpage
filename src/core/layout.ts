@@ -6,7 +6,7 @@
  * - No Folder inside a Folder (Folders only hold Shortcuts).
  */
 import type { Cell, Folder, FolderMode, PaletteColor, Shortcut, Span, UserSettings, WidgetConfig } from '@/shared/types';
-import { firstEmptyCell, type GridItem } from './grid';
+import { arrange, firstEmptyCell, type GridItem } from './grid';
 
 export type Layout = Pick<UserSettings, 'shortcuts' | 'folders' | 'widgets'>;
 
@@ -117,6 +117,25 @@ export function addWidget(layout: Layout, { id, type, cell, span, settings = {} 
   if (layout.widgets.some((w) => w.id === id)) throw new Error(`Widget ${id} exists`);
   const widget: WidgetConfig = { id, type, cell: { ...cell }, span: { ...span }, settings: { ...settings }, enabled: true };
   return { ...layout, widgets: [...layout.widgets, widget] };
+}
+
+/**
+ * Put a removed Widget back (Undo), with its settings: at its old cell if that space is
+ * still free for `columns` columns, otherwise in the first empty cell.
+ */
+export function restoreWidget(layout: Layout, widget: WidgetConfig, columns: number): Layout {
+  const items = gridItems(layout);
+  const { cells, spans } = arrange(items, columns);
+  const { cell, span } = widget;
+  const fits = cell.col + span.cols <= Math.max(1, columns);
+  const free =
+    fits &&
+    [...cells].every(([key, c]) => {
+      const s = spans.get(key) ?? { cols: 1, rows: 1 };
+      return c.col >= cell.col + span.cols || cell.col >= c.col + s.cols || c.row >= cell.row + span.rows || cell.row >= c.row + s.rows;
+    });
+  const next = addWidget(layout, { ...widget, cell: free ? cell : firstEmptyCell(items, columns, span) });
+  return widget.enabled ? next : { ...next, widgets: next.widgets.map((w) => (w.id === widget.id ? { ...w, enabled: false } : w)) };
 }
 
 export function removeWidget(layout: Layout, id: string): Layout {
