@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * The ⚙ Settings dialog (spec §2.4 "Settings panel"): the theme (applied and saved as
- * soon as it's picked); export and import of the layout (spec §2.3); and how to use
- * the start page as Firefox's home page. Background comes later.
+ * soon as it's picked); and export and import of the layout (spec §2.3). Background
+ * comes later.
  *
  * Import: pick a file → it's checked → a summary of what will happen, and what to do
  * with Shortcuts whose Bookmark isn't on this device → "Replace my layout" downloads a
@@ -23,7 +23,7 @@ import BaseDialog from './BaseDialog.vue';
 const emit = defineEmits<{ close: [] }>();
 const store = useLayout();
 const ui = useUi();
-const ids = { file: useId(), homeUrl: useId(), status: useId() };
+const ids = { file: useId(), status: useId() };
 
 // Theme
 const theme = computed({
@@ -95,18 +95,6 @@ async function confirmImport() {
     busy.value = false;
   }
 }
-
-// Home page
-const homeUrl = location.href.split(/[?#]/)[0] ?? '';
-const copied = ref(false);
-async function copyHomeUrl() {
-  try {
-    await navigator.clipboard.writeText(homeUrl);
-    copied.value = true;
-  } catch {
-    (document.getElementById(ids.homeUrl) as HTMLInputElement | null)?.select();
-  }
-}
 </script>
 
 <template>
@@ -160,18 +148,6 @@ async function copyHomeUrl() {
       </div>
     </section>
 
-    <section class="section" :aria-labelledby="`${ids.homeUrl}-h`">
-      <h3 :id="`${ids.homeUrl}-h`" class="heading">{{ t('homePageHeading') }}</h3>
-      <p class="muted hint">{{ t('homePageHint') }}</p>
-      <div class="row">
-        <input :id="ids.homeUrl" class="input url" type="text" readonly :value="homeUrl" :aria-label="t('homePageUrlLabel')" @focus="($event.target as HTMLInputElement).select()" />
-        <button type="button" class="btn" @click="copyHomeUrl">{{ copied ? t('copiedButton') : t('copyButton') }}</button>
-      </div>
-      <ol class="steps muted">
-        <li>{{ t('homePageStep1') }}</li>
-        <li>{{ t('homePageStep2') }}</li>
-      </ol>
-    </section>
   </BaseDialog>
 </template>
 
@@ -186,24 +162,14 @@ async function copyHomeUrl() {
   margin: 0;
   font-size: var(--font-size);
 }
-.hint,
-.steps {
+.hint {
   margin: 0;
   font-size: var(--font-size-small);
-}
-.steps {
-  padding-inline-start: var(--space-4);
 }
 .row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-.url {
-  flex: 1;
-  min-width: 0;
-  font-family: ui-monospace, monospace;
-  font-size: var(--font-size-small);
 }
 .confirm {
   display: grid;

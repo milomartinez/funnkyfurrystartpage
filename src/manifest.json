@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "description": "__MSG_extDescription__",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "default_locale": "en",
   "background": {
     "scripts": ["background.js"],
@@ -10,6 +10,9 @@
   },
   "chrome_url_overrides": {
     "newtab": "newtab/index.html"
+  },
+  "chrome_settings_overrides": {
+    "homepage": "newtab/index.html"
   },
   "permissions": [
     "bookmarks",

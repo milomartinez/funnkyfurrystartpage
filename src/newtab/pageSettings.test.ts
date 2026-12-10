@@ -1,4 +1,4 @@
-/** The ⚙ Settings dialog on the whole start page (preview adapter): theme, export/import, home page. */
+/** The ⚙ Settings dialog on the whole start page (preview adapter): theme, export/import. */
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -177,12 +177,5 @@ describe('Settings dialog', () => {
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(w.find('dialog[open]').exists()).toBe(false);
     expect(w.get('.page-status').text()).toBe('Layout imported.');
-  });
-
-  it('shows the address to use as the home page', async () => {
-    const w = await freshPage();
-    const dialog = await openSettings(w);
-    expect(dialog.text()).toContain('Use as home page');
-    expect((dialog.get('input[readonly]').element as HTMLInputElement).value).toBe(location.href.split(/[?#]/)[0]);
   });
 });

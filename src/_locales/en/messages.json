@@ -1093,34 +1093,6 @@
       }
     }
   },
-  "homePageHeading": {
-    "message": "Use as home page",
-    "description": "Settings section: how to make the start page Firefox's home page."
-  },
-  "homePageHint": {
-    "message": "New tabs already open this page. To also see it when Firefox starts and with the Home button, set this address as your home page.",
-    "description": "Explains the home page setting."
-  },
-  "homePageUrlLabel": {
-    "message": "Start page address",
-    "description": "Accessible name of the read-only address box."
-  },
-  "copyButton": {
-    "message": "Copy",
-    "description": "Copies the address."
-  },
-  "copiedButton": {
-    "message": "Copied",
-    "description": "Shown on the Copy button after copying."
-  },
-  "homePageStep1": {
-    "message": "Open Firefox Settings → Home.",
-    "description": "Home page instructions, step 1."
-  },
-  "homePageStep2": {
-    "message": "Under \"Homepage and new windows\", choose \"Custom URLs…\" and paste the address.",
-    "description": "Home page instructions, step 2."
-  },
   "removeWidgetLabel": {
     "message": "Remove $NAME$",
     "description": "The × button on a Widget in Edit mode.",

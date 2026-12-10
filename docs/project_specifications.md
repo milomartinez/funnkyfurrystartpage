@@ -100,14 +100,14 @@ Firefox Bookmarks own the pages; the extension owns the layout ([ADR 0001](adr/0
 
 ### 2.4 UI/UX
 **Page & layout**
-- [ ] Overrides the new tab page only (not the home page); a "Use as home page" help item in the Settings panel shows the URL to copy (verify a `moz-extension://` URL works as a Firefox home page)
+- [ ] Overrides both the new tab page and the home page (`chrome_settings_overrides.homepage`), so the start page also shows when Firefox starts and with the Home button; Firefox asks the user once whether to keep the new home page
 - [ ] One page; columns follow the window width (cards ~200 px); the grid grows downward and scrolls
 - [ ] "First empty cell" = reading order (left→right, top→bottom); a new row is added when full
 - [ ] On narrower windows, items that don't fit wrap to the next free cells in reading order; saved positions are kept, so widening restores the layout
 - [ ] Multiple pages: later, maybe (would add a `page` field)
 
 **Settings**
-- [ ] ⚙ Settings panel next to "+" and "Edit": theme, background, export/import, "Use as home page"
+- [ ] ⚙ Settings panel next to "+" and "Edit": theme, background, export/import
 - [ ] No separate options page
 
 **Keyboard**
@@ -337,7 +337,7 @@ interface LayoutExport {
 3. ~~Use `browser.storage.sync` for cross-device sync?~~ **Decided:** no, not for now; export/import instead (§2.3).
 4. ~~Support importing/exporting JSON config files?~~ **Decided:** yes, Shortcuts matched by URL (§2.3).
 5. ~~Default widget set to ship with?~~ **Decided:** Clock, Search, Weather; placed on first run (§2.2).
-6. ~~How to handle Firefox's built-in "New Tab" overrides?~~ **Decided:** override the new tab page only; "Use as home page" help item (§2.4).
+6. ~~How to handle Firefox's built-in "New Tab" overrides?~~ **Decided:** override the new tab page and the home page (§2.4). (Was: new tab only, with a "Use as home page" help item; changed because Firefox showed its own home page at startup.)
 7. ~~Need an options page separate from new tab?~~ **Decided:** no; ⚙ Settings panel on the start page (§2.4).
 8. ~~Localization (i18n) from start or later?~~ **Decided:** `browser.i18n` from day one, English only (§2.4).
 9. ~~Where do Shortcuts come from?~~ **Decided:** picked Firefox Bookmarks; new pages go to the Start Page bookmark folder ([ADR 0001](adr/0001-bookmarks-own-pages-extension-owns-layout.md)).
