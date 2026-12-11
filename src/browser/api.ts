@@ -77,6 +77,20 @@ export interface TabsApi {
   onIconChange(listener: (tabUrl: string, iconUrl: string) => void): void;
 }
 
+/** A site from Firefox's most visited list (ADR 0006). */
+export interface TopSite {
+  url: string;
+  title: string;
+  /** Data URL of the icon Firefox saved for it, if any. */
+  favicon?: string;
+}
+
+/** Firefox's most visited sites (ADR 0006), by frecency, one per site. */
+export interface TopSitesApi {
+  /** Up to `limit` web sites (http/https), most visited first; [] with no history. */
+  get(limit: number): Promise<TopSite[]>;
+}
+
 /** Which Google OAuth client to sign in with, and for what (ADR 0005). */
 export interface GoogleAuthConfig {
   /** Empty until a client id is set up (BUILD.md): sign-in then says "not configured". */
@@ -103,9 +117,13 @@ export interface GoogleApi {
   signIn(config: GoogleAuthConfig): Promise<GoogleSignInResult>;
   /** Forgets the token and asks Google to revoke it. */
   signOut(): Promise<void>;
+  /** The signed-in account's email, so renewals ask Google for that account. */
+  rememberAccount(account: string): Promise<void>;
   /**
    * GET a Google API URL with the user's token. If the token ran out, it's renewed once
    * without showing anything (works while the user is signed in to Google in Firefox).
+   * Only a renewal that needs the user gives 'signed-out'; one that fails otherwise (no
+   * network) gives 'failed' and keeps the sign-in.
    */
   get(config: GoogleAuthConfig, url: string): Promise<GoogleGetResult>;
   /** Called when the user signs in or out, also from another start page. Returns unsubscribe. */
@@ -120,4 +138,5 @@ export interface BrowserAdapter {
   iconCache: IconCacheApi;
   tabs: TabsApi;
   google: GoogleApi;
+  topSites: TopSitesApi;
 }

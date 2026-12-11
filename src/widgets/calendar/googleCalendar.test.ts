@@ -89,6 +89,15 @@ describe('Google Calendar client', () => {
     expect(await client.calendars()).toEqual({ status: 'signed-out' });
   });
 
+  it("remembers the account (the primary calendar's id) for renewals", async () => {
+    const sample = sampleGoogleApi(NOW);
+    const get = vi.fn(async (_c: unknown, url: string): Promise<GoogleGetResult> => ({ ok: true, json: sample(url) }));
+    const rememberAccount = vi.fn(async () => undefined);
+    const client = createCalendarClient({ google: { get, rememberAccount }, now: () => NOW });
+    await client.calendars();
+    expect(rememberAccount).toHaveBeenCalledWith('me@example.com');
+  });
+
   it('clearCache forgets only its own entries', async () => {
     const { client, cache, get } = setup();
     cache.setItem('weather:x', '1');

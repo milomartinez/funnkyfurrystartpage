@@ -7,6 +7,7 @@
  * button or the Delete key remove it (with Undo). The × sits next to the card, not in
  * it: no button inside a button.
  * The view stays mounted across Edit mode, so the Weather doesn't fetch again.
+ * Every Widget shows its name centered at the top of the card, above its view.
  */
 import { computed } from 'vue';
 
@@ -43,6 +44,7 @@ function openSettings(e: Event) {
       @keydown="isSettingsKey($event) && openSettings($event)"
       @contextmenu="openSettings"
     >
+      <div class="title" aria-hidden="true">{{ name }}</div>
       <div class="view" :inert="ui.editMode.value">
         <component :is="view" v-if="view" :widget="widget" />
       </div>
@@ -101,6 +103,8 @@ function openSettings(e: Event) {
 }
 .widget {
   position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
   box-sizing: border-box;
   border: 1px solid var(--border);
@@ -110,7 +114,19 @@ function openSettings(e: Event) {
   color: var(--text);
   overflow: hidden;
 }
+.title {
+  overflow: hidden;
+  padding: var(--space-1) var(--space-3) 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .view {
+  min-height: 0;
   height: 100%;
 }
 .widget.editing {

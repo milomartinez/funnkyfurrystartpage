@@ -6,7 +6,7 @@
 import type { BookmarkNode } from '@/core/bookmarks';
 import type { SiteIconCache } from '@/core/site-icon-cache';
 import { siteAccessPatterns } from '@/core/site-icon';
-import type { BrowserAdapter, SearchWhere } from './api';
+import type { BrowserAdapter, SearchWhere, TopSite } from './api';
 
 export interface MemoryAdapterOptions {
   tree: BookmarkNode[];
@@ -26,6 +26,8 @@ export interface MemoryAdapterOptions {
    * URL, or undefined for a failed request.
    */
   google?: { signedIn?: boolean; get?: (url: string) => unknown };
+  /** Firefox's most visited sites, most visited first (default none: no history). */
+  topSites?: TopSite[];
   /** Called after every change, e.g. to persist to localStorage. */
   onPersist?: (state: { tree: BookmarkNode[]; stored: unknown }) => void;
 }
@@ -40,8 +42,12 @@ export interface MemoryAdapter extends BrowserAdapter {
     tabIcon(tabUrl: string, iconUrl: string): void;
     /** The Google token ran out and couldn't be renewed (as from another start page). */
     googleSignedOut(): void;
+    /** Replace the most visited sites (as after browsing). */
+    setTopSites(sites: TopSite[]): void;
   };
   snapshot(): { tree: BookmarkNode[]; stored: unknown };
+  /** The account passed to `google.rememberAccount` while signed in. */
+  googleAccount(): string | undefined;
   /** Searches made so far, oldest first. */
   searches: { query: string; where: SearchWhere }[];
   /** Site access currently granted by `siteIcons.requestAccess`, as host patterns. */
@@ -60,6 +66,8 @@ export function createMemoryAdapter(options: MemoryAdapterOptions): MemoryAdapte
   const iconCacheListeners = new Set<(c: SiteIconCache) => void>();
   const tabIconListeners = new Set<(tabUrl: string, iconUrl: string) => void>();
   let googleSignedIn = options.google?.signedIn ?? false;
+  let googleAccount: string | undefined;
+  let topSites: TopSite[] = structuredClone(options.topSites ?? []);
   const googleListeners = new Set<(signedIn: boolean) => void>();
   const setGoogle = (signedIn: boolean) => {
     if (signedIn === googleSignedIn) return;
@@ -104,6 +112,11 @@ export function createMemoryAdapter(options: MemoryAdapterOptions): MemoryAdapte
   };
 
   return {
+    topSites: {
+      async get(limit) {
+        return structuredClone(topSites.slice(0, limit));
+      },
+    },
     google: {
       async signedIn() {
         return googleSignedIn;
@@ -114,6 +127,10 @@ export function createMemoryAdapter(options: MemoryAdapterOptions): MemoryAdapte
       },
       async signOut() {
         setGoogle(false);
+        googleAccount = undefined;
+      },
+      async rememberAccount(account) {
+        if (googleSignedIn) googleAccount = account;
       },
       async get(_config, url) {
         if (!googleSignedIn) return { ok: false, reason: 'signed-out' };
@@ -227,7 +244,9 @@ export function createMemoryAdapter(options: MemoryAdapterOptions): MemoryAdapte
       setStored,
       tabIcon: (tabUrl, iconUrl) => tabIconListeners.forEach((l) => l(tabUrl, iconUrl)),
       googleSignedOut: () => setGoogle(false),
+      setTopSites: (sites) => (topSites = structuredClone(sites)),
     },
     snapshot: () => ({ tree: structuredClone(tree), stored: structuredClone(stored) }),
+    googleAccount: () => googleAccount,
   };
 }

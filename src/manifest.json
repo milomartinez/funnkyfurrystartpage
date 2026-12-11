@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "description": "__MSG_extDescription__",
-  "version": "0.1.6",
+  "version": "0.1.9",
   "default_locale": "en",
   "background": {
     "scripts": ["background.js"],
@@ -19,7 +19,8 @@
     "identity",
     "storage",
     "search",
-    "tabs"
+    "tabs",
+    "topSites"
   ],
   "optional_host_permissions": [
     "http://*/*",

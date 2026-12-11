@@ -27,6 +27,8 @@ export const WIDGET_TYPES = [
   { type: 'weather', span: { cols: 4, rows: 2 }, min: { cols: 2, rows: 2 }, max: { cols: 6, rows: 3 } },
   // Needs a Google sign-in first, so it isn't there on a new start page (ADR 0005).
   { type: 'calendar', span: { cols: 4, rows: 3 }, min: { cols: 3, rows: 2 }, max: { cols: 8, rows: 6 }, firstRun: false },
+  // Added by the user only, like Calendar (ADR 0006).
+  { type: 'topSites', span: { cols: 3, rows: 3 }, min: { cols: 2, rows: 2 }, max: { cols: 6, rows: 4 }, firstRun: false },
 ] as const satisfies readonly WidgetType[];
 
 export type WidgetTypeId = (typeof WIDGET_TYPES)[number]['type'];

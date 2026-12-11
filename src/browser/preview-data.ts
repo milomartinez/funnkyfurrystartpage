@@ -12,6 +12,16 @@ const folder = (id: string, title: string, children: BookmarkNode[]): BookmarkNo
 
 export const OTHER_BOOKMARKS_ID = 'unfiled_____';
 
+/** Most visited sites for preview mode (no icons saved: the usual icon fallbacks show). */
+export const sampleTopSites = [
+  { url: 'https://github.com/', title: 'GitHub' },
+  { url: 'https://mail.google.com/mail/u/0/', title: 'Inbox - Gmail' },
+  { url: 'https://news.ycombinator.com/', title: 'Hacker News' },
+  { url: 'https://en.wikipedia.org/wiki/Main_Page', title: 'Wikipedia, the free encyclopedia' },
+  { url: 'https://www.youtube.com/', title: 'YouTube' },
+  { url: 'https://developer.mozilla.org/', title: 'MDN Web Docs' },
+];
+
 export const sampleTree: BookmarkNode[] = [
   folder('root________', '', [
     folder('menu________', 'Bookmarks Menu', [

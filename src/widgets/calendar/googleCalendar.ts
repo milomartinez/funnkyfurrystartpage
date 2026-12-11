@@ -54,7 +54,7 @@ export interface CalendarClient {
 type Cache = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 
 export interface CalendarClientOptions {
-  google?: Pick<GoogleApi, 'get'>;
+  google?: Pick<GoogleApi, 'get'> & Partial<Pick<GoogleApi, 'rememberAccount'>>;
   cache?: Cache;
   now?: () => number;
 }
@@ -94,7 +94,12 @@ export function createCalendarClient(options: CalendarClientOptions = {}): Calen
 
   async function fetchCalendars() {
     const r = await google.get(GOOGLE_AUTH, calendarListUrl());
-    return r.ok ? { status: 'ok' as const, calendars: parseCalendarList(r.json) } : { status: r.reason };
+    if (!r.ok) return { status: r.reason };
+    const calendars = parseCalendarList(r.json);
+    // The primary calendar's id is the account's email: renewals name it (ADR 0005).
+    const account = calendars.find((c) => c.primary)?.id;
+    if (account) void google.rememberAccount?.(account).catch(() => undefined);
+    return { status: 'ok' as const, calendars };
   }
 
   return {

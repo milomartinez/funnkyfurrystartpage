@@ -23,9 +23,9 @@ describe('Widget catalog', () => {
     }
   });
 
-  it('a new start page gets every type but Calendar, which needs a sign-in first', () => {
+  it('a new start page gets every type but Calendar and Most visited, which the user adds', () => {
     expect(FIRST_RUN_WIDGETS.map((w) => w.type)).toEqual(['clock', 'search', 'weather']);
-    expect(WIDGET_TYPES.map((w) => w.type)).toContain('calendar');
+    expect(WIDGET_TYPES.map((w) => w.type)).toEqual(expect.arrayContaining(['calendar', 'topSites']));
   });
 
   it('has limits by type; a Clock with cities is never narrower or shorter than they need', () => {

@@ -13,7 +13,7 @@ import messages from '../_locales/en/messages.json';
 import type { BrowserAdapter } from './api';
 import type { MessageKey } from './index';
 import { createMemoryAdapter } from './memory';
-import { OTHER_BOOKMARKS_ID, sampleGoogleApi, sampleTree } from './preview-data';
+import { OTHER_BOOKMARKS_ID, sampleGoogleApi, sampleTopSites, sampleTree } from './preview-data';
 
 export type { BrowserAdapter, MessageKey };
 
@@ -53,6 +53,7 @@ const memory = createMemoryAdapter({
   searchEngineName: 'DuckDuckGo',
   // "Sign in with Google" signs in at once, into a sample account.
   google: { signedIn: localStorage.getItem(GOOGLE_KEY) === 'signed-in', get: sampleGoogleApi(Date.now()) },
+  topSites: sampleTopSites,
   onSearch: (query, where) => {
     const url = `https://duckduckgo.com/?q=${encodeURIComponent(query)}`;
     if (where === 'current') location.assign(url);

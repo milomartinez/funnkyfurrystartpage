@@ -60,9 +60,12 @@ async function signIn() {
 const result = shallowRef<CalendarResult | null>(null);
 const loading = ref(false);
 let seq = 0;
+/** When the last load started (a load within CACHE_MS of it is answered from the cache). */
+let lastTry = 0;
 
 async function load() {
   const mine = ++seq;
+  lastTry = Date.now();
   if (!signedIn.value) {
     result.value = null;
     return;
@@ -91,24 +94,29 @@ watch(
 );
 watch(view, () => (offset.value = 0));
 
-/** A tab left open: refresh when it's shown again and the events are old. */
-function onVisible() {
+/**
+ * A tab left open, on screen or shown again: refresh every CACHE_MS. Also retries after
+ * a failed load. Hidden tabs wait until they're shown.
+ */
+function refreshIfOld() {
   if (document.visibilityState !== 'visible') return;
   now.value = Date.now();
-  const r = result.value;
-  if (r?.status === 'ok' && now.value - r.fetchedAt >= CACHE_MS) void load();
+  if (signedIn.value && !loading.value && now.value - lastTry >= CACHE_MS) void load();
 }
 let clock: ReturnType<typeof setInterval> | undefined;
 onMounted(async () => {
-  document.addEventListener('visibilitychange', onVisible);
-  clock = setInterval(() => (now.value = Date.now()), 60_000);
+  document.addEventListener('visibilitychange', refreshIfOld);
+  clock = setInterval(() => {
+    now.value = Date.now();
+    refreshIfOld();
+  }, 60_000);
   unsubscribe = adapter.google.onChange((s) => {
     if (s !== signedIn.value) signedIn.value = s;
   });
   signedIn.value = await adapter.google.signedIn();
 });
 onBeforeUnmount(() => {
-  document.removeEventListener('visibilitychange', onVisible);
+  document.removeEventListener('visibilitychange', refreshIfOld);
   clearInterval(clock);
   unsubscribe?.();
 });

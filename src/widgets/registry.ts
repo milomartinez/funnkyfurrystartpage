@@ -12,6 +12,7 @@ import { WIDGET_TYPES, type WidgetTypeId } from './catalog';
 import Clock from './clock/Clock.vue';
 import ClockSettings from './clock/ClockSettings.vue';
 import Search from './search/Search.vue';
+import TopSites from './topSites/TopSites.vue';
 import Weather from './weather/Weather.vue';
 import WeatherSettings from './weather/WeatherSettings.vue';
 
@@ -25,6 +26,7 @@ export const WIDGET_VIEWS: Record<WidgetTypeId, WidgetView> = {
   search: { view: Search },
   weather: { view: Weather, settings: WeatherSettings },
   calendar: { view: Calendar, settings: CalendarSettings },
+  topSites: { view: TopSites },
 };
 
 export function widgetView(type: string): WidgetView | undefined {

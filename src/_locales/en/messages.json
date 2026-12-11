@@ -519,6 +519,14 @@
     "message": "Calendar",
     "description": "Name of the Calendar Widget."
   },
+  "widget_topSites": {
+    "message": "Most visited",
+    "description": "Name of the Widget listing the 5 most visited websites."
+  },
+  "topSitesEmpty": {
+    "message": "No visited sites yet",
+    "description": "Most visited Widget when Firefox has no browsing history."
+  },
   "widgetLabel": {
     "message": "$NAME$, widget",
     "description": "Accessible name of a Widget in Edit mode.",

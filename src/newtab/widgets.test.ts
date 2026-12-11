@@ -59,6 +59,7 @@ describe('Widgets', () => {
     const w = await freshPage();
     const widgets = w.findAll('[data-item-key^="widget:"]');
     expect(widgets.map((x) => x.attributes('aria-label'))).toEqual(['Clock', 'Search', 'Weather']);
+    expect(widgets.map((x) => x.get('.title').text())).toEqual(['Clock', 'Search', 'Weather']); // each shows its name
     expect(w.find('time').exists()).toBe(true);
     expect(w.get('input[type="search"][data-search-widget]').attributes('placeholder')).toBe('Search with DuckDuckGo');
     expect(w.text()).toContain('Set your city');

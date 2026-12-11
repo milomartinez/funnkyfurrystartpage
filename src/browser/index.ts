@@ -56,31 +56,52 @@ async function quietFetch(url: string): Promise<Response | undefined> {
 
 // Google sign-in (ADR 0005): OAuth's token flow through browser.identity, because an
 // extension can't keep a client secret. Tokens last about an hour and come with no
-// refresh token. Renewal runs the same flow without a window (prompt=none).
+// refresh token. Renewal runs the same flow without a window (prompt=none), naming the
+// account (login_hint) so it also works with several Google accounts. Only an answer
+// that needs the user signs out; a network hiccup keeps the sign-in for the next try.
 const GOOGLE_KEY = 'startPage:google';
 
 interface GoogleToken {
   accessToken: string;
   /** Epoch ms, a minute early so a request never starts with a token about to run out. */
   expiresAt: number;
+  /** The account's email, once known: the login_hint of renewals. */
+  account?: string;
 }
 
 function readGoogleToken(value: unknown): GoogleToken | undefined {
   const v = value as Partial<GoogleToken> | undefined;
-  return v && typeof v.accessToken === 'string' && typeof v.expiresAt === 'number'
-    ? { accessToken: v.accessToken, expiresAt: v.expiresAt }
-    : undefined;
+  if (!v || typeof v.accessToken !== 'string' || typeof v.expiresAt !== 'number') return undefined;
+  const token: GoogleToken = { accessToken: v.accessToken, expiresAt: v.expiresAt };
+  if (typeof v.account === 'string' && v.account) token.account = v.account;
+  return token;
 }
 
 async function loadGoogleToken(): Promise<GoogleToken | undefined> {
   return readGoogleToken((await browser.storage.local.get(GOOGLE_KEY))[GOOGLE_KEY]);
 }
 
-/** Runs Google's sign-in; without `interactive` it fails instead of showing anything. */
+/** Google's answers that mean the user has to sign in again. */
+const NEEDS_USER = new Set([
+  'login_required',
+  'interaction_required',
+  'consent_required',
+  'account_selection_required',
+  'access_denied',
+  'invalid_grant',
+]);
+
+/**
+ * Runs Google's sign-in; without `interactive` it fails instead of showing anything.
+ * 'needs-user': Google (or Firefox) says only the user can sign in now. 'failed': anything
+ * else, such as no network, so the sign-in may still be fine.
+ */
 async function authorizeGoogle(
   config: GoogleAuthConfig,
   interactive: boolean,
-): Promise<GoogleToken | 'cancelled' | 'failed'> {
+  account?: string,
+): Promise<GoogleToken | 'cancelled' | 'needs-user' | 'failed'> {
+  if (!interactive && !navigator.onLine) return 'failed';
   const state = crypto.randomUUID();
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   url.search = new URLSearchParams({
@@ -91,32 +112,49 @@ async function authorizeGoogle(
     state,
     include_granted_scopes: 'true',
     ...(interactive ? {} : { prompt: 'none' }),
+    ...(account ? { login_hint: account } : {}),
   }).toString();
   let redirect: string;
   try {
     redirect = await browser.identity.launchWebAuthFlow({ url: url.href, interactive });
-  } catch {
-    return interactive ? 'cancelled' : 'failed'; // window closed, or it needed the user
+  } catch (e) {
+    if (interactive) return 'cancelled'; // window closed
+    // Firefox: "Requires user interaction" when Google didn't send straight back.
+    return /user interaction/i.test(String((e as { message?: unknown })?.message)) ? 'needs-user' : 'failed';
   }
-  const p = new URLSearchParams(new URL(redirect).hash.slice(1));
-  if (p.get('error') === 'access_denied') return 'cancelled';
+  let p: URLSearchParams;
+  try {
+    p = new URLSearchParams(new URL(redirect).hash.slice(1));
+  } catch {
+    return 'failed';
+  }
+  const error = p.get('error');
+  if (error) {
+    if (interactive && error === 'access_denied') return 'cancelled';
+    return NEEDS_USER.has(error) ? 'needs-user' : 'failed';
+  }
   const accessToken = p.get('access_token');
   if (p.get('state') !== state || !accessToken) return 'failed';
   const seconds = Number(p.get('expires_in')) || 3600;
-  return { accessToken, expiresAt: Date.now() + (seconds - 60) * 1000 };
+  const token: GoogleToken = { accessToken, expiresAt: Date.now() + (seconds - 60) * 1000 };
+  if (account) token.account = account;
+  return token;
 }
 
 /** One renewal at a time, shared by every Widget on the page. */
-let renewing: Promise<GoogleToken | undefined> | undefined;
-function renewGoogleToken(config: GoogleAuthConfig): Promise<GoogleToken | undefined> {
+let renewing: Promise<GoogleToken | 'signed-out' | 'failed'> | undefined;
+function renewGoogleToken(config: GoogleAuthConfig, account?: string): Promise<GoogleToken | 'signed-out' | 'failed'> {
   renewing ??= (async () => {
-    const token = await authorizeGoogle(config, false);
+    const token = await authorizeGoogle(config, false, account);
     if (typeof token === 'object') {
       await browser.storage.local.set({ [GOOGLE_KEY]: token });
       return token;
     }
-    await browser.storage.local.remove(GOOGLE_KEY); // signed out: show "Sign in" everywhere
-    return undefined;
+    if (token === 'needs-user') {
+      await browser.storage.local.remove(GOOGLE_KEY); // signed out: show "Sign in" everywhere
+      return 'signed-out' as const;
+    }
+    return 'failed' as const; // keep the sign-in; the next load tries again
   })().finally(() => (renewing = undefined));
   return renewing;
 }
@@ -134,9 +172,25 @@ async function googleFetch(url: string, token: GoogleToken): Promise<Response | 
   }
 }
 
+const isWebUrl = (url: string) => /^https?:\/\//i.test(url);
+
 const DISPOSITION = { current: 'CURRENT_TAB', tab: 'NEW_TAB', window: 'NEW_WINDOW' } as const;
 
 export const adapter: BrowserAdapter = {
+  topSites: {
+    async get(limit) {
+      try {
+        // Not newtab: history only, no Mozilla defaults or sponsored sites.
+        const sites = await browser.topSites.get({ limit: limit * 2, onePerDomain: true, includeFavicon: true });
+        return sites
+          .filter((s) => isWebUrl(s.url))
+          .slice(0, limit)
+          .map((s) => ({ url: s.url, title: s.title ?? '', ...(s.favicon ? { favicon: s.favicon } : {}) }));
+      } catch {
+        return [];
+      }
+    },
+  },
   google: {
     async signedIn() {
       return (await loadGoogleToken()) !== undefined;
@@ -144,9 +198,15 @@ export const adapter: BrowserAdapter = {
     async signIn(config) {
       if (!config.clientId) return 'not-configured';
       const token = await authorizeGoogle(config, true);
-      if (typeof token !== 'object') return token;
+      if (typeof token !== 'object') return token === 'needs-user' ? 'failed' : token;
       await browser.storage.local.set({ [GOOGLE_KEY]: token });
       return 'ok';
+    },
+    async rememberAccount(account) {
+      await renewing; // don't write back a token a renewal is replacing
+      const token = await loadGoogleToken();
+      if (!token || !account || token.account === account) return;
+      await browser.storage.local.set({ [GOOGLE_KEY]: { ...token, account } });
     },
     async signOut() {
       const token = await loadGoogleToken();
@@ -156,16 +216,19 @@ export const adapter: BrowserAdapter = {
       await fetch(revoke, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => undefined);
     },
     async get(config, url): Promise<GoogleGetResult> {
-      let token = await loadGoogleToken();
-      if (!token) return { ok: false, reason: 'signed-out' };
+      const stored = await loadGoogleToken();
+      if (!stored) return { ok: false, reason: 'signed-out' };
+      let token: GoogleToken = stored;
       if (token.expiresAt <= Date.now()) {
-        token = await renewGoogleToken(config);
-        if (!token) return { ok: false, reason: 'signed-out' };
+        const renewed = await renewGoogleToken(config, stored.account);
+        if (typeof renewed !== 'object') return { ok: false, reason: renewed };
+        token = renewed;
       }
       let res = await googleFetch(url, token);
       if (res?.status === 401) {
-        token = await renewGoogleToken(config);
-        if (!token) return { ok: false, reason: 'signed-out' };
+        const renewed = await renewGoogleToken(config, stored.account);
+        if (typeof renewed !== 'object') return { ok: false, reason: renewed };
+        token = renewed;
         res = await googleFetch(url, token);
       }
       if (!res?.ok) return { ok: false, reason: res?.status === 401 ? 'signed-out' : 'failed' };
