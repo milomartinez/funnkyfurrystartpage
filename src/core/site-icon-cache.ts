@@ -75,9 +75,31 @@ export function readIconCache(raw: unknown): SiteIconCache {
   return cache;
 }
 
-/** Images to try for a Shortcut, in order: custom icon, tab icon, /favicon.ico. The letter tile comes after. */
-export function iconSources(url: string, customIcon: string | undefined, cache: SiteIconCache): string[] {
+/** Icons Firefox keeps for sites in its history (ADR 0004), keyed like the cache. */
+export type HistoryIcons = Record<string, string>;
+
+/** History icons from Firefox's most visited sites: the first usable icon per site. */
+export function historyIcons(sites: readonly { url: string; favicon?: string }[]): HistoryIcons {
+  const icons: HistoryIcons = {};
+  for (const s of sites) {
+    const key = siteKey(s.url);
+    const icon = keepableIcon(s.favicon);
+    if (key && icon && !(key in icons)) icons[key] = icon;
+  }
+  return icons;
+}
+
+/**
+ * Images to try for a Shortcut, in order: custom icon, tab icon, the icon Firefox keeps
+ * for the site in its history, /favicon.ico. The letter tile comes after.
+ */
+export function iconSources(
+  url: string,
+  customIcon: string | undefined,
+  cache: SiteIconCache,
+  history: HistoryIcons = {},
+): string[] {
   const key = siteKey(url);
-  const all = [customIcon, key ? cache[key]?.url : undefined, faviconUrl(url)];
+  const all = [customIcon, key ? cache[key]?.url : undefined, key ? history[key] : undefined, faviconUrl(url)];
   return [...new Set(all.filter((s): s is string => !!s))];
 }

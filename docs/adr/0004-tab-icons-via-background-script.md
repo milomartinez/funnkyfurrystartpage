@@ -15,3 +15,7 @@ Shortcuts should show the icon a site really uses, and pick up changes, without 
 - Kept: http(s) icon addresses (loaded later as plain images, possibly from the site's own CDN) and image `data:` URIs up to 64 KB. Writes happen only when a site's icon changes. Cached icons for sites that no longer have a Shortcut are removed at the next write. Private windows are ignored.
 - New Shortcuts show `/favicon.ico` or the letter tile until their site is first opened.
 - No third party is contacted, and no request goes to the site that the visit itself didn't make.
+
+## Addendum: Firefox's history icons
+
+Tab icons only come in once a Shortcut's site is opened after the add-on is installed. To show the right icon from the start, each start page also reads the icons Firefox keeps for the user's 100 most visited sites (`topSites` with `includeFavicon`, ADR 0006) and uses them for the matching Shortcuts, after the tab icon and before `/favicon.ico`. They aren't stored, and no site is contacted.

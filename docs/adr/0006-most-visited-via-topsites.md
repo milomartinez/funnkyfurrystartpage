@@ -14,3 +14,4 @@ The Most visited Widget lists the user's 5 most visited websites. It reads them 
 - Icons: the one Firefox saved (a data URL, no request), else a Shortcut's usual icons (ADR 0002, 0004). No third party is contacted.
 - Like Calendar, it isn't placed on a new start page: the user adds it in Edit mode. It has no settings.
 - Nothing is stored: the list isn't in the layout or its export.
+- The same API also gives Shortcuts the icon Firefox keeps for their site (ADR 0004, addendum).

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { iconSources, keepableIcon, readIconCache, recordTabIcon, siteKey } from './site-icon-cache';
+import { historyIcons, iconSources, keepableIcon, readIconCache, recordTabIcon, siteKey } from './site-icon-cache';
 
 const shortcuts = ['https://www.github.com/me', 'https://example.com/'];
 
@@ -68,5 +68,28 @@ describe('iconSources', () => {
     ]);
     expect(iconSources('https://example.com/', undefined, cache)).toEqual(['https://example.com/favicon.ico']);
     expect(iconSources('file:///x.html', undefined, cache)).toEqual([]);
+  });
+});
+
+describe('history icons', () => {
+  it("come after the tab icon and before /favicon.ico, matched by site", () => {
+    const history = historyIcons([
+      { url: 'https://www.github.com/', favicon: 'data:image/png;base64,GH' },
+      { url: 'https://github.com/other', favicon: 'data:image/png;base64,LATER' }, // first one per site wins
+      { url: 'https://example.com/', favicon: 'data:image/png;base64,EX' },
+      { url: 'https://nofav.example/' },
+      { url: 'https://bad.example/', favicon: 'javascript:alert(1)' },
+    ]);
+    expect(history).toEqual({ 'github.com': 'data:image/png;base64,GH', 'example.com': 'data:image/png;base64,EX' });
+    const cache = { 'github.com': { url: 'https://github.githubassets.com/fav.svg', updatedAt: 1 } };
+    expect(iconSources('https://github.com/x', undefined, cache, history)).toEqual([
+      'https://github.githubassets.com/fav.svg',
+      'data:image/png;base64,GH',
+      'https://github.com/favicon.ico',
+    ]);
+    expect(iconSources('https://www.example.com/', undefined, {}, history)).toEqual([
+      'data:image/png;base64,EX',
+      'https://www.example.com/favicon.ico',
+    ]);
   });
 });
